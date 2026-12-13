@@ -10,7 +10,8 @@ crate-type = ["cdylib", "lib"]
 name = "guard"
 
 [features]
-default = []
+# no-idl leaves out the on-chain IDL instructions, which this program does not use.
+default = ["no-idl"]
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
