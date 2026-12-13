@@ -14,6 +14,7 @@ The CoinGecko API key lives only here. The app never holds it and it is not in t
 
 | Method and path | What it returns |
 |---|---|
+| `GET /` | What this address is, for someone who opens it in a browser: the service's name and version, one line of description, links to the repository and the latest release, and the health path. Fixed text only: no key and nothing about the host. |
 | `GET /api/health` | Whether a CoinGecko key is configured, the attestor's public key for each cluster, whether the watcher runs in this process and how long the process has been up. |
 | `GET /api/report?mint=<token or pool>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each; the price with 24 hourly closes for a chart; the pool and the holders; and `facts`, the figures the app compares with the user's rules. A pool address is accepted too and resolves to the token that pool trades. Cached for 15 seconds. |
 | `GET /api/attest?mint=<token>&cluster=mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |

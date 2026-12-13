@@ -10,5 +10,5 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["api", "src", "watcher", "test", "judge-mode.devnet.json"]
+  "include": ["api", "src", "watcher", "test", "judge-mode.devnet.json", "package.json"]
 }

@@ -16,6 +16,7 @@ loadLocalEnv();
 
 type Module = Record<string, ((request: Request) => Promise<Response>) | undefined>;
 const routes: Record<string, () => Promise<Module>> = {
+  '/': () => import('../api/index.js'),
   '/api/health': () => import('../api/health.js'),
   '/api/report': () => import('../api/report.js'),
   '/api/attest': () => import('../api/attest.js'),
