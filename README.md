@@ -78,7 +78,53 @@ The same figures are used three times: shown in the report, compared with your r
 - **Mobile Wallet Adapter** connects the wallet and signs every transaction the app sends: the guarded buy, the guarded exit, and creating or changing the rules account. Tested with Fake Wallet on a clean emulator.
 - **Android share target:** in any app or browser, tap Share and choose Guarded; the report for the address or link opens straight away. Pasting an address works too, and there is a QR scanner.
 - **Local notifications** for rug alarms, with a tap that opens the guarded exit.
-- The Wallet tab, from the template, shows the wallet's `.skr` name and a badge when it holds a Seeker Genesis Token.
+- **Seeker Genesis Token and `.skr` name:** a wallet that holds a Genesis Token gets a "Seeker verified" badge and more rug-alarm slots, and its `.skr` name is shown in place of its address. Nothing is locked without one. See [Seeker Genesis Token and `.skr` names](#seeker-genesis-token-and-skr-names).
+- **dApp Store:** the listing, its images and the policy pages are prepared and checked; nothing is published. See [dApp Store readiness](#dapp-store-readiness).
+
+## Seeker Genesis Token and `.skr` names
+
+With a wallet connected, the app reads two things from **mainnet**, using the wallet's public address and nothing else. No message is signed and no transaction is sent.
+
+| What is read | With | Result in the app |
+|---|---|---|
+| Does the wallet hold a Seeker Genesis Token? | `@solana-mobile/skr-genesis-token`, which checks the token's group on-chain (the template's `use-has-seeker-genesis-token` hook) | A **Seeker verified** badge on the Wallet and Alarms tabs, and **25 rug-alarm slots instead of 10** |
+| The wallet's primary `.skr` name | `@solana-mobile/skr-domain` (the template's `use-get-primary-skr-domain` hook) | The name is shown in place of the address, on the Wallet tab and on the "What you sign" line of a buy or exit |
+
+Without a Genesis Token nothing is locked: judge mode and every feature work the same, with the standard ten alarm slots. Tokens bought through the guard are always watched and use no slot. If mainnet cannot be read, the app shows no badge and the standard allowance.
+
+<img src="docs/screens/21-seeker-verified-preview.png" alt="Wallet tab with the Seeker verified badge, in a debug preview" width="270">
+
+*The Wallet tab in a debug build started with the preview switch (below). The emulator's wallet holds no Genesis Token, so this screen is answered from a recorded mainnet mint, and the amber line on it says so.*
+
+How it was checked, since an emulator's wallet has neither a Genesis Token nor a `.skr` name:
+
+- **Against mainnet (13 Dec 2026, read-only):** the same calls gave `true` for a wallet that really holds a Genesis Token and `false` for the emulator's test wallet.
+- **In the tests** (`cd app && npm test`): the official packages run against a stand-in for the RPC ([`seeker-preview.ts`](app/src/features/wallet/util/seeker-preview.ts)) that returns a Genesis Token mint recorded from mainnet. The badge and the 25 slots appear; a look-alike token from another group gives no badge; a `.skr` name whose record names another owner is not shown.
+- **On an emulator:** `EXPO_PUBLIC_SEEKER_PREVIEW=1 npx expo start --dev-client --clear` makes a debug build answer from that same recording. The switch only exists in debug builds: a production bundle built on 13 Dec does not contain the preview code at all.
+
+What this check is and is not:
+
+- It reads the address the wallet app returned when it connected. The app does not ask the wallet to sign anything to prove ownership, so the extra slots are a courtesy decided on the phone, not a gate. Solana Mobile's docs recommend Sign in with Solana plus a server-side check before giving anything of value, and a real reward would need that.
+- The rug alarm still knows an installation by a random id only. The wallet address is not sent to Guarded's backend for this.
+- Only the primary `.skr` name is shown: the one the owner chose. A name that was merely sent to a wallet is not.
+
+## dApp Store readiness
+
+**Not published.** Everything the Solana Mobile Publisher Portal asks for is prepared in [`dapp-store/`](dapp-store/), and `npm run store:check` checks it against the published rules.
+
+| Ready | Where |
+|---|---|
+| Listing text: name, short and long description, what's new, notes for the reviewer | [`dapp-store/listing.json`](dapp-store/listing.json) |
+| Icon 512×512 (no transparency), banner 1200×600, six screenshots 1080×1920 | [`dapp-store/assets/`](dapp-store/assets/), drawn by [`make-assets.py`](dapp-store/make-assets.py) |
+| Privacy policy and terms of use on public HTTPS pages | [docs/privacy.md](docs/privacy.md), [docs/terms.md](docs/terms.md) |
+| The app's own icon, splash and notification icon | `app/assets/images/` |
+| A check of the rules: text limits, image sizes, links, package and version, and an APK's signature, architecture and debug flag | `npm run store:check` (add `-- --online` to open the links, `-- --apk <file>` for an APK) |
+
+<img src="dapp-store/assets/banner-1200x600.png" alt="The listing banner" width="600">
+
+Still open on 13 Dec 2026, as the check reports them: the final Android package name (the listing proposes `tech.siriuslabs.guarded`; the app still builds with the template's default, and the name cannot be changed once the app exists in the portal), the support and contact email addresses, and the release APK signed with a release key. These belong to the release step.
+
+After that, **the one step left is the submission itself**: a publisher profile with an identity check at publish.solanamobile.com, a wallet with real SOL on mainnet to mint the app's NFT, and the upload of the signed APK. That costs real SOL and has not been done. The official publishing CLI (`@solana-mobile/dapp-store-cli` 1.0.1) has no configuration file and no dry run: it only publishes a new version of an app that already exists in the portal, so there was nothing of it to run. Details: [`dapp-store/README.md`](dapp-store/README.md).
 
 ## Run it
 
@@ -125,8 +171,9 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 |---|---|---|
 | Guard program, local validator | `npm run program:test` | 55 of 55 |
 | Guard program with real Jupiter swaps on copied mainnet pools | `npm run fork:test` | passes on Meteora DLMM, Orca Whirlpool, Pump.fun AMM, Raydium CPMM |
-| Backend | `cd backend && npm test` | 40 of 40 |
-| App logic and instruction encoding (byte for byte against the Anchor client) | `cd app && npm test` | 18 of 18 |
+| Backend | `cd backend && npm test` | 47 of 47 |
+| App logic, instruction encoding (byte for byte against the Anchor client) and the Seeker checks | `cd app && npm test` | 26 of 26 |
+| dApp Store listing against the published rules | `npm run store:check` | 19 of 19, with the open items listed |
 | All four scenarios on devnet with a throwaway wallet | `npm run judge:check` | every scenario as listed above |
 | The app on an emulator with Fake Wallet | by hand | [docs/e2e-devnet.md](docs/e2e-devnet.md) |
 
@@ -149,7 +196,8 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 | `programs/guard/` | The guard program (Anchor). |
 | `programs/demo-swap/` | The devnet swap leg. |
 | `scripts/` | Deploy, devnet checks, judge-mode setup. |
-| `docs/` | Program write-up, CoinGecko notes, the end-to-end run and screenshots. |
+| `docs/` | Program write-up, CoinGecko notes, the end-to-end run, screenshots, the privacy policy and the terms of use. |
+| `dapp-store/` | The dApp Store listing: text, icon, banner, screenshots (not published). |
 | `render.yaml` | How the backend is hosted: one free instance (not deployed yet). |
 
 Licensed under the [MIT License](LICENSE).

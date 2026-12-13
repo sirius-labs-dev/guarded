@@ -124,7 +124,7 @@ cd backend
 npm install
 cp .env.example .env.local   # then fill in the key and an attestor key
 npm start                    # the API and the rug-alarm watcher on http://localhost:8787
-npm test                     # 46 tests, no network needed
+npm test                     # 47 tests, no network needed
 ```
 
 An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.
