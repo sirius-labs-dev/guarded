@@ -1,5 +1,9 @@
 # Guarded
 
+![A guarded buy refused on-chain: the REFUSED seal from the demo video](docs/media/guarded-refused.gif)
+
+Demo video: (link coming soon)
+
 **A buy that obeys your rules, or does not happen.**
 
 Guarded is a native Android app for people who buy long-tail Solana tokens from their phone. Share a token address into it and you get a plain-language risk report made from CoinGecko data. Tap **Guarded buy** and a small Solana program rides in the same transaction as the swap: it checks your rules on-chain, and if the trade is unsafe, the whole transaction is undone. For tokens you hold, a rug alarm watches the pool and offers a guarded exit.
