@@ -3,39 +3,40 @@
 
     python3 dapp-store/make-assets.py
 
-Needs Pillow. The lettering uses Helvetica Neue from macOS; on another system set
-GUARDED_FONT to a .ttf/.ttc file. Everything is drawn here or taken from docs/screens,
-so the images can be made again after a screen changes.
+Needs Pillow, and `npm install` in app/ first: the lettering uses the app's own fonts
+(Spectral, IBM Plex Sans, IBM Plex Mono) from app/node_modules. Everything is drawn here
+or taken from docs/screens, so the images can be made again after a screen changes.
+
+The colours are the app's (app/src/global.css): ink, bone, and nothing else. The mark is
+the shield inside a seal's ring.
 """
+import math
 import os
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_IMAGES = os.path.join(ROOT, "app", "assets", "images")
 STORE = os.path.join(ROOT, "dapp-store", "assets")
 SCREENS = os.path.join(ROOT, "docs", "screens")
+FONTS = os.path.join(ROOT, "app", "node_modules", "@expo-google-fonts")
 
-BLUE_LIGHT = (62, 160, 246)   # top left of the gradient
-BLUE_DEEP = (13, 92, 196)     # bottom right
+INK = (11, 16, 14)          # --background
+SURFACE = (18, 25, 22)      # --surface
+HAIRLINE = (58, 64, 60)     # --separator
+BONE = (237, 232, 220)      # --foreground
+MUTED = (155, 163, 157)     # --muted
 WHITE = (255, 255, 255)
-INK = (9, 30, 66)
 
-FONT = os.environ.get("GUARDED_FONT", "/System/Library/Fonts/HelveticaNeue.ttc")
-
-
-def font(size, bold=True):
-    try:
-        # In HelveticaNeue.ttc index 1 is Bold and 0 is Regular.
-        return ImageFont.truetype(FONT, size, index=1 if bold else 0)
-    except OSError:
-        return ImageFont.load_default(size)
+FACES = {
+    "verdict": ("spectral", "500Medium", "Spectral_500Medium.ttf"),
+    "ui": ("ibm-plex-sans", "400Regular", "IBMPlexSans_400Regular.ttf"),
+    "ui-medium": ("ibm-plex-sans", "500Medium", "IBMPlexSans_500Medium.ttf"),
+    "data": ("ibm-plex-mono", "500Medium", "IBMPlexMono_500Medium.ttf"),
+}
 
 
-def gradient(width, height):
-    """A diagonal blend from BLUE_LIGHT (top left) to BLUE_DEEP (bottom right)."""
-    ramp = Image.linear_gradient("L").resize((256, 256))
-    diagonal = Image.blend(ramp, ramp.rotate(90), 0.5).resize((width, height), Image.BICUBIC)
-    return Image.composite(Image.new("RGB", (width, height), BLUE_DEEP), Image.new("RGB", (width, height), BLUE_LIGHT), diagonal)
+def font(face, size):
+    return ImageFont.truetype(os.path.join(FONTS, *FACES[face]), size)
 
 
 def cubic(p0, p1, p2, p3, steps=48):
@@ -77,24 +78,40 @@ def shield_mask(size, height, check=True, center_y=0.5):
     return mask.resize((size, size), Image.LANCZOS)
 
 
-def shadow_of(mask, blur, offset, strength):
-    soft = ImageChops.offset(mask, 0, offset).filter(ImageFilter.GaussianBlur(blur))
-    return soft.point(lambda v: int(v * strength))
+def seal_mask(size, diameter=0.72, center_y=0.5):
+    """An L-mode mask of the mark: a ring, a milled edge inside it, and the shield with its check."""
+    scale = 4
+    canvas = size * scale
+    cx, cy = canvas / 2, center_y * canvas
+    radius = diameter * canvas / 2
+    mask = Image.new("L", (canvas, canvas), 0)
+    draw = ImageDraw.Draw(mask)
+    ring = max(2, round(radius * 0.052))
+    draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), outline=255, width=ring)
+    # The milled edge: short strokes all the way round, as on the rim of a seal.
+    outer, inner, stroke = radius * 0.875, radius * 0.805, max(2, round(radius * 0.026))
+    for index in range(72):
+        angle = math.radians(index * 5)
+        x, y = math.cos(angle), math.sin(angle)
+        draw.line((cx + x * inner, cy + y * inner, cx + x * outer, cy + y * outer), fill=255, width=stroke)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    # The shield is as tall as the ring's radius, and sits a touch low, as its weight is at the top.
+    shield = shield_mask(size, diameter * 0.5, center_y=center_y + diameter * 0.012)
+    mask.paste(255, (0, 0), shield)
+    return mask
 
 
-def mark(size, height, color=WHITE):
-    """The shield on a transparent canvas."""
+def mark(size, diameter, color=BONE, seal=True):
+    """The mark on a transparent canvas: the seal, or the shield alone where a ring would be too fine."""
     layer = Image.new("RGBA", (size, size), color + (0,))
-    layer.putalpha(shield_mask(size, height))
+    layer.putalpha(seal_mask(size, diameter) if seal else shield_mask(size, diameter))
     return layer
 
 
-def app_icon(size, height=0.64):
-    """The full icon: gradient, a soft shadow, the white shield; the check shows the gradient."""
-    icon = gradient(size, size)
-    solid = shield_mask(size, height, check=False)
-    icon.paste(INK, (0, 0), shadow_of(solid, size * 0.03, round(size * 0.018), 0.35))
-    icon.paste(WHITE, (0, 0), shield_mask(size, height))
+def app_icon(size, diameter=0.72):
+    """The full icon: the bone mark on ink. No gradient, no shadow."""
+    icon = Image.new("RGB", (size, size), INK)
+    icon.paste(BONE, (0, 0), seal_mask(size, diameter))
     return icon
 
 
@@ -107,42 +124,49 @@ def rounded(image, radius):
 
 
 def phone(name, width):
-    """A screenshot from docs/screens as a phone: rounded, with a dark edge."""
+    """A screenshot from docs/screens as a phone: rounded, with a hairline edge."""
     shot = Image.open(os.path.join(SCREENS, name)).convert("RGB")
     height = round(shot.height * width / shot.width)
     shot = shot.resize((width, height), Image.LANCZOS)
-    edge = max(6, width // 70)
-    body = Image.new("RGB", (width + 2 * edge, height + 2 * edge), INK)
+    edge = max(3, width // 110)
+    body = Image.new("RGB", (width + 2 * edge, height + 2 * edge), HAIRLINE)
     body.paste(shot, (edge, edge), rounded(shot, width // 18).getchannel("A"))
     return rounded(body, width // 18 + edge)
 
 
-def paste_with_shadow(canvas, layer, position, blur=28, offset=18, strength=0.45):
+def paste_with_shadow(canvas, layer, position, blur=30, offset=20, strength=0.6):
     alpha = layer.getchannel("A")
     pad = blur * 3
     shadow = Image.new("L", (layer.width + 2 * pad, layer.height + 2 * pad), 0)
     shadow.paste(alpha, (pad, pad + offset))
     shadow = shadow.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * strength))
-    canvas.paste(INK, (position[0] - pad, position[1] - pad), shadow)
+    canvas.paste((0, 0, 0), (position[0] - pad, position[1] - pad), shadow)
     canvas.paste(layer, position, layer)
 
 
-def centered(draw, text, y, size, fill, width, bold=True):
-    face = font(size, bold)
+def centered(draw, text, y, face, fill, width):
     box = draw.textbbox((0, 0), text, font=face)
     draw.text(((width - (box[2] - box[0])) / 2 - box[0], y), text, font=face, fill=fill)
 
 
+def spaced(draw, position, text, face, fill, spacing):
+    """Text with letter-spacing, as the app sets its small labels."""
+    x, y = position
+    for letter in text:
+        draw.text((x, y), letter, font=face, fill=fill)
+        x += draw.textlength(letter, font=face) + spacing
+
+
 def banner():
     """1200x600, shown at the top of the listing behind the app icon."""
-    image = gradient(1200, 600)
+    image = Image.new("RGB", (1200, 600), SURFACE)
     draw = ImageDraw.Draw(image)
-    image.paste(WHITE, (84, 150), shield_mask(150, 0.96))
-    draw.text((252, 158), "Guarded", font=font(112), fill=WHITE)
-    draw.text((92, 334), "The chain stops unsafe token buys.", font=font(35), fill=WHITE)
-    draw.text((92, 392), "CoinGecko risk report  ·  your rules, on-chain  ·  rug alarm", font=font(22, bold=False), fill=(222, 236, 252))
-    paste_with_shadow(image, phone("02-report-pass.png", 232), (752, 96))
-    paste_with_shadow(image, phone("11-chain-rejected-price.png", 232), (938, 150))
+    image.paste(BONE, (78, 116), seal_mask(168, 0.94))
+    draw.text((276, 118), "Guarded", font=font("verdict", 118), fill=BONE)
+    draw.text((88, 330), "The chain stops unsafe token buys.", font=font("ui-medium", 36), fill=BONE)
+    spaced(draw, (90, 400), "COINGECKO RISK REPORT  ·  YOUR RULES, ON-CHAIN  ·  RUG ALARM", font("data", 15), MUTED, 2.2)
+    paste_with_shadow(image, phone("02-report-pass.png", 232), (748, 92))
+    paste_with_shadow(image, phone("11-chain-rejected-price.png", 232), (936, 148))
     return image
 
 
@@ -158,12 +182,12 @@ SCREENSHOTS = [
 
 def screenshot(name, title, subtitle):
     """1080x1920 (9:16): a caption over the whole screen as a phone."""
-    image = gradient(1080, 1920)
+    image = Image.new("RGB", (1080, 1920), SURFACE)
     draw = ImageDraw.Draw(image)
-    centered(draw, title, 84, 68, WHITE, 1080)
-    centered(draw, subtitle, 184, 32, (222, 236, 252), 1080, bold=False)
+    centered(draw, title, 78, font("verdict", 72), BONE, 1080)
+    centered(draw, subtitle, 190, font("ui", 31), MUTED, 1080)
     device = phone(name, 690)
-    paste_with_shadow(image, device, ((1080 - device.width) // 2, 292))
+    paste_with_shadow(image, device, ((1080 - device.width) // 2, 296))
     return image
 
 
@@ -176,12 +200,14 @@ def save(image, path, mode=None):
 def main():
     # The app's own icons (app.json points at these).
     save(app_icon(1024), os.path.join(APP_IMAGES, "icon.png"), "RGB")
-    save(gradient(512, 512), os.path.join(APP_IMAGES, "android-icon-background.png"), "RGB")
-    save(mark(512, 0.50), os.path.join(APP_IMAGES, "android-icon-foreground.png"))
-    save(mark(432, 0.50), os.path.join(APP_IMAGES, "android-icon-monochrome.png"))
-    save(mark(384, 0.94), os.path.join(APP_IMAGES, "splash-icon.png"))
-    save(mark(96, 0.92), os.path.join(APP_IMAGES, "notification-icon.png"))
-    save(app_icon(192).resize((48, 48), Image.LANCZOS), os.path.join(APP_IMAGES, "favicon.png"), "RGB")
+    # Android crops an adaptive icon to as little as the middle two thirds: the mark stays inside that.
+    save(Image.new("RGB", (512, 512), INK), os.path.join(APP_IMAGES, "android-icon-background.png"), "RGB")
+    save(mark(512, 0.52), os.path.join(APP_IMAGES, "android-icon-foreground.png"))
+    save(mark(432, 0.52, WHITE), os.path.join(APP_IMAGES, "android-icon-monochrome.png"))
+    save(mark(384, 0.88), os.path.join(APP_IMAGES, "splash-icon.png"))
+    # A status-bar icon is a few millimetres wide: the shield alone, in white (Android tints it).
+    save(mark(96, 0.92, WHITE, seal=False), os.path.join(APP_IMAGES, "notification-icon.png"))
+    save(app_icon(192, 0.80).resize((48, 48), Image.LANCZOS), os.path.join(APP_IMAGES, "favicon.png"), "RGB")
     # The listing.
     save(app_icon(1024).resize((512, 512), Image.LANCZOS), os.path.join(STORE, "icon-512.png"), "RGB")
     save(banner(), os.path.join(STORE, "banner-1200x600.png"), "RGB")
