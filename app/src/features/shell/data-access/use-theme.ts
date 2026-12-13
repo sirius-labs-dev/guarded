@@ -28,12 +28,14 @@ export interface UseThemeResult {
   isDark: boolean
   isLight: boolean
   mutedColor: string
+  /** The one header of the app: a plain title on the page's own colour. Every stack spreads it. */
   navigationHeaderOptions: {
+    headerBackButtonDisplayMode: 'minimal'
     headerShadowVisible: false
     headerStyle: { backgroundColor: string }
     headerTitleAlign: 'left'
     headerTintColor: string
-    headerTitleStyle: { color: string; fontFamily: string }
+    headerTitleStyle: { color: string; fontFamily: string; fontSize: number }
   }
   theme: 'dark' | 'light'
   themes: ThemeOption[]
@@ -68,11 +70,12 @@ export function useTheme(): UseThemeResult {
     isLight,
     mutedColor,
     navigationHeaderOptions: {
+      headerBackButtonDisplayMode: 'minimal',
       headerShadowVisible: false,
       headerStyle: { backgroundColor },
       headerTitleAlign: 'left',
       headerTintColor: tintColor,
-      headerTitleStyle: { color: foregroundColor, fontFamily: fonts.uiMedium },
+      headerTitleStyle: { color: foregroundColor, fontFamily: fonts.uiMedium, fontSize: 18 },
     },
     theme,
     themes,

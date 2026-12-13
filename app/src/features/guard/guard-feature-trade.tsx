@@ -206,13 +206,9 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
         // The token is now watched for a rug: an alarm needs the notification permission.
         void askForNotifications()
       }
-      // A refusal is felt on the result screen, as its seal lands.
-      if (outcome.status !== 'rejected') {
-        void Haptics.notificationAsync(
-          outcome.status === 'passed'
-            ? Haptics.NotificationFeedbackType.Success
-            : Haptics.NotificationFeedbackType.Warning,
-        ).catch(() => undefined)
+      // A refusal or a completed trade is felt on the result screen, as its seal lands.
+      if (outcome.status === 'failed') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined)
       }
       void queryClient.invalidateQueries({ queryKey: ['judge-funds'] })
       void queryClient.invalidateQueries({ queryKey: ['rules'] })

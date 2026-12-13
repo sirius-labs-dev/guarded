@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Linking from 'expo-linking'
 import { useRouter } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { type ReactNode, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { useState } from 'react'
+import { ScrollView, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 
 import { GUARD_PROGRAM } from '@/features/guard/data-access/guard-program'
@@ -12,15 +11,19 @@ import { useOutcome } from '@/features/guard/data-access/trade-history'
 import { GuardUiFact } from '@/features/guard/ui/guard-ui-fact'
 import { GuardUiModeBanner } from '@/features/guard/ui/guard-ui-mode-banner'
 import { GuardUiSeal, SEAL_LANDS_MS } from '@/features/guard/ui/guard-ui-seal'
+import { type FigureSource, GuardUiSource } from '@/features/guard/ui/guard-ui-source'
 import { explorerTxUrl, formatDuration, formatPercent, formatUnits, shortAddress } from '@/features/guard/util/format'
 import { explainRejection, type Rejection } from '@/features/guard/util/guard-errors'
 import { HOME_HREF, reportHref, sellHref } from '@/features/guard/util/routes'
 import { ShellUiButton } from '@/features/shell/ui/shell-ui-button'
+import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
 import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
-import { hapticRefused } from '@/features/shell/util/haptics'
+import { hapticPassed, hapticRefused } from '@/features/shell/util/haptics'
+import { palette } from '@/features/shell/util/palette'
 
 const QUOTE_DECIMALS = 9
-// A result is new for this long after the chain answered. Opened later, it is a record.
+// A result is new for this long after the chain answered. Opened later, it is a record,
+// and a record is not felt again.
 const NEW_FOR_MS = 20_000
 
 function amounts(outcome: TradeOutcome) {
@@ -85,7 +88,7 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
       <View className="gap-3">
         <ShellUiButton
           icon="open-outline"
-          label={outcome.status === 'passed' ? 'See it on Solana Explorer' : 'See the rejection on Explorer'}
+          label={rejection ? 'See the rejection on Explorer' : 'See it on Solana Explorer'}
           onPress={openExplorer}
           variant="primary"
         />
@@ -108,11 +111,6 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
   )
 }
 
-/** A block of the result, set off from the one above by a hairline. */
-function Section({ children }: { children: ReactNode }) {
-  return <View className="gap-3 border-t border-border pt-5">{children}</View>
-}
-
 function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Rejection }) {
   const { paid } = amounts(outcome)
   // The refusal is felt once, when the chain's answer arrives; not when the record is opened again.
@@ -133,7 +131,7 @@ function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Re
       </View>
 
       <Animated.View entering={FadeIn.delay(SEAL_LANDS_MS + 60).duration(320)} style={{ gap: 24 }}>
-        <Section>
+        <ShellUiSection>
           <View className="flex-row items-center gap-2.5">
             <View className="h-2 w-2 rounded-full bg-success" />
             <ShellUiText className="flex-1" variant="title">
@@ -145,10 +143,9 @@ function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Re
           <ShellUiText variant="small">
             The swap and the check are one transaction. When the check fails, the swap is undone with it.
           </ShellUiText>
-        </Section>
+        </ShellUiSection>
 
-        <Section>
-          <ShellUiText variant="label">What the program said</ShellUiText>
+        <ShellUiSection label="What the program said">
           <GuardUiFact label="Rule" value={rejection.rule} />
           <GuardUiFact
             label="Stopped in"
@@ -166,7 +163,7 @@ function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Re
             }
           />
           <GuardUiFact label="Guard program" value={shortAddress(GUARD_PROGRAM, 6)} />
-        </Section>
+        </ShellUiSection>
       </Animated.View>
     </>
   )
@@ -174,67 +171,94 @@ function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Re
 
 function Passed({ outcome, poolAgeSecs }: { outcome: TradeOutcome; poolAgeSecs: number | null }) {
   const { paid, received } = amounts(outcome)
-  const checks =
+  const [isNew] = useState(() => Date.now() - outcome.at < NEW_FOR_MS)
+  const checks: { from: FigureSource; text: string }[] =
     outcome.side === 'buy'
       ? [
-          'No live mint or freeze authority, no restricting extension (read on-chain)',
-          `Pool liquidity at least ${outcome.limits.minLiquiditySol} SOL (read on-chain)`,
-          `Top-10 holders ${formatPercent(outcome.attested.top10Bps / 100)}, limit ${formatPercent(outcome.limits.maxTop10Pct)} (CoinGecko)`,
-          poolAgeSecs === null
-            ? 'Pool age'
-            : `Pool ${formatDuration(poolAgeSecs)} old, minimum ${formatDuration(outcome.limits.minPoolAgeSecs)} (CoinGecko)`,
-          `Price ${formatPercent(outcome.gapPct, 2)} from CoinGecko's, limit ${formatPercent(outcome.limits.maxPriceGapPct)} (measured after the swap)`,
+          { from: 'chain', text: 'No live mint or freeze authority, no restricting extension' },
+          { from: 'chain', text: `Pool liquidity at least ${outcome.limits.minLiquiditySol} SOL` },
+          {
+            from: 'coingecko',
+            text: `Top-10 holders ${formatPercent(outcome.attested.top10Bps / 100)}, limit ${formatPercent(outcome.limits.maxTop10Pct)}`,
+          },
+          {
+            from: 'coingecko',
+            text:
+              poolAgeSecs === null
+                ? 'Pool age'
+                : `Pool ${formatDuration(poolAgeSecs)} old, minimum ${formatDuration(outcome.limits.minPoolAgeSecs)}`,
+          },
+          {
+            from: 'measured',
+            text: `Price ${formatPercent(outcome.gapPct, 2)} from CoinGecko's, limit ${formatPercent(outcome.limits.maxPriceGapPct)}`,
+          },
         ]
       : [
-          'The CoinGecko snapshot was signed by the key your rules trust',
-          `Sale price ${formatPercent(outcome.gapPct, 2)} from CoinGecko's, floor ${formatPercent(outcome.limits.maxExitSlippagePct)} below it (measured after the swap)`,
+          { from: 'chain', text: 'The CoinGecko snapshot was signed by the key your rules trust' },
+          {
+            from: 'measured',
+            text: `Sale price ${formatPercent(outcome.gapPct, 2)} from CoinGecko's, floor ${formatPercent(outcome.limits.maxExitSlippagePct)} below it`,
+          },
         ]
+
   return (
     <>
-      <View accessibilityRole="summary" className="gap-4 rounded-3xl bg-emerald-600 p-6">
-        <View className="flex-row items-center gap-3">
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-white/20">
-            <Ionicons color="#FFFFFF" name="shield-checkmark" size={30} />
-          </View>
-          <Text className="flex-1 text-sm font-bold uppercase tracking-widest text-white/90">
+      <View accessibilityRole="summary" className="gap-5 pt-3">
+        <GuardUiSeal kind="passed" onLanded={isNew ? hapticPassed : undefined} />
+        <Animated.View entering={FadeIn.delay(SEAL_LANDS_MS - 80).duration(320)} style={{ gap: 12 }}>
+          <ShellUiText tone="success" variant="label">
             {outcome.side === 'buy' ? 'Bought, and checked on-chain' : 'Sold, and checked on-chain'}
-          </Text>
-        </View>
-        <Text className="text-3xl font-bold leading-9 text-white">{`You got ${received}`}</Text>
-        <Text className="text-base leading-6 text-white/90">{`For ${paid}. Every rule held inside the transaction itself.`}</Text>
+          </ShellUiText>
+          <ShellUiText selectable variant="verdict">{`You got ${received}`}</ShellUiText>
+          <ShellUiText tone="muted">{`For ${paid}. Every rule held inside the transaction itself.`}</ShellUiText>
+        </Animated.View>
       </View>
 
-      <Card className="gap-3 p-5">
-        <Card.Title className="text-lg font-bold">What the guard program checked</Card.Title>
-        {checks.map((check) => (
-          <View className="flex-row gap-3" key={check}>
-            <Ionicons color="#059669" name="checkmark-circle" size={18} style={{ marginTop: 1 }} />
-            <Text className="flex-1 text-sm leading-5 text-neutral-800 dark:text-neutral-100">{check}</Text>
-          </View>
-        ))}
-        <GuardUiFact label="Network fee" value={fee(outcome)} />
-      </Card>
+      <Animated.View entering={FadeIn.delay(SEAL_LANDS_MS + 60).duration(320)} style={{ gap: 24 }}>
+        <ShellUiSection label="What the guard program checked">
+          {checks.map((check) => (
+            <View className="flex-row gap-3" key={check.text}>
+              <Ionicons color={palette.success} name="checkmark" size={18} style={{ marginTop: 1 }} />
+              <View className="flex-1 gap-1.5">
+                <ShellUiText tone="foreground" variant="small">
+                  {check.text}
+                </ShellUiText>
+                <GuardUiSource from={check.from} />
+              </View>
+            </View>
+          ))}
+        </ShellUiSection>
+
+        <ShellUiSection label="The trade">
+          <GuardUiFact label="You paid" value={paid} />
+          <GuardUiFact label="You got" tone="success" value={received} />
+          <GuardUiFact label="Network fee" value={fee(outcome)} />
+        </ShellUiSection>
+      </Animated.View>
     </>
   )
 }
 
+/** Not a decision of the guard, so it carries no seal: the transaction broke somewhere else. */
 function Failed({ outcome }: { outcome: TradeOutcome }) {
   return (
     <>
-      <View accessibilityRole="summary" className="gap-3 rounded-3xl bg-amber-600 p-6">
-        <View className="flex-row items-center gap-3">
-          <Ionicons color="#FFFFFF" name="alert-circle" size={32} />
-          <Text className="flex-1 text-2xl font-bold leading-7 text-white">The transaction failed</Text>
-        </View>
-        <Text className="text-base leading-6 text-white/90">
+      <View accessibilityRole="summary" className="gap-3 pt-3">
+        <Ionicons color={palette.warning} name="alert-circle-outline" size={40} />
+        <ShellUiText tone="warning" variant="label">
+          {outcome.side === 'buy' ? 'Nothing was bought' : 'Nothing was sold'}
+        </ShellUiText>
+        <ShellUiText variant="verdict">The transaction failed</ShellUiText>
+        <ShellUiText tone="muted">
           It failed outside the guard&apos;s rules, and the chain undid all of it. Only the network fee was paid.
-        </Text>
+        </ShellUiText>
       </View>
-      <Card className="gap-3 p-5">
+
+      <ShellUiSection label="What happened">
         <GuardUiFact label="Failed in" value={outcome.error?.step ?? 'the transaction'} />
         <GuardUiFact label="Error" value={outcome.error?.name ?? 'unknown'} />
         <GuardUiFact label="Network fee paid" value={fee(outcome)} />
-      </Card>
+      </ShellUiSection>
     </>
   )
 }
