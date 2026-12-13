@@ -27,7 +27,14 @@ export function holdingsFrom(history: TradeOutcome[]): Holding[] {
       symbol: outcome.symbol,
       units: 0n,
     }
-    entry.units += outcome.side === 'buy' ? BigInt(outcome.amountOut) : -BigInt(outcome.amountIn)
+    if (outcome.side === 'buy') {
+      entry.units += BigInt(outcome.amountOut)
+    } else {
+      // An exit sells what the wallet holds, which can be more than this device saw being bought
+      // (tokens from before a reinstall). The count stops at zero, so a later buy is held again.
+      const sold = BigInt(outcome.amountIn)
+      entry.units = sold > entry.units ? 0n : entry.units - sold
+    }
     byMint.set(outcome.mirrorMint, entry)
   }
   return [...byMint.values()]

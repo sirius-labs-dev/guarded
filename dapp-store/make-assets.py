@@ -162,9 +162,10 @@ def banner():
     image = Image.new("RGB", (1200, 600), SURFACE)
     draw = ImageDraw.Draw(image)
     image.paste(BONE, (78, 116), seal_mask(168, 0.94))
-    draw.text((276, 118), "Guarded", font=font("verdict", 118), fill=BONE)
+    draw.text((276, 124), "Guarded", font=font("verdict", 108), fill=BONE)
     draw.text((88, 330), "The chain stops unsafe token buys.", font=font("ui-medium", 36), fill=BONE)
-    spaced(draw, (90, 400), "COINGECKO RISK REPORT  ·  YOUR RULES, ON-CHAIN  ·  RUG ALARM", font("data", 15), MUTED, 2.2)
+    # Everything on the left stays clear of the phones, which start at x = 748.
+    spaced(draw, (90, 400), "COINGECKO DATA  ·  ON-CHAIN RULES  ·  RUG ALARM", font("data", 15), MUTED, 2.2)
     paste_with_shadow(image, phone("02-report-pass.png", 232), (748, 92))
     paste_with_shadow(image, phone("11-chain-rejected-price.png", 232), (936, 148))
     return image

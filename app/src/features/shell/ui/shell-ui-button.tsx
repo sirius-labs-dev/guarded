@@ -47,7 +47,7 @@ export function ShellUiButton({
       }}
     >
       <Pressable
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
         className={cn(
@@ -63,14 +63,27 @@ export function ShellUiButton({
         onPressOut={() => setPressed(false)}
         pressRetentionOffset={12}
       >
-        {icon ? <Ionicons color={primary ? palette.background : palette.foreground} name={icon} size={18} /> : null}
+        {/*
+          One text that fills the button, with the icon inside it. A label in a box of exactly its own
+          width can lose its last word to a second line on Android when the screen is laid out again.
+        */}
         <Text
           className={cn(
             'font-ui-medium text-center',
-            compact ? 'text-[13px] leading-[19px]' : 'text-[15px] leading-[22px]',
+            compact ? 'text-[13px] leading-[19px]' : 'flex-1 text-[15px] leading-[22px]',
             primary ? 'text-accent-foreground' : 'text-foreground',
           )}
         >
+          {icon ? (
+            <>
+              <Ionicons
+                color={primary ? palette.background : palette.foreground}
+                name={icon}
+                size={compact ? 15 : 17}
+              />
+              {'  '}
+            </>
+          ) : null}
           {label}
         </Text>
       </Pressable>

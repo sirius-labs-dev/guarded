@@ -129,6 +129,13 @@ test('holdings add up the trades that passed, and only those', () => {
     { amount: '293000000', decimals: 6, mint: 'real', mirrorMint: 'mirror', scenarioId: 'healthy', symbol: 'TROLL' },
   ])
   assert.deepEqual(holdingsFrom([outcome({ mirrorMint: 'other', signature: 'x', status: 'failed' })]), [])
+  // An exit can sell more than this device saw being bought. What is bought after it is held again.
+  const afterBigExit = [
+    outcome({ amountOut: '288000000', signature: 'e' }),
+    outcome({ amountIn: '1158000000', amountOut: '400000000', side: 'sell', signature: 'd' }),
+    outcome({ signature: 'a' }),
+  ]
+  assert.equal(holdingsFrom(afterBigExit)[0]?.amount, '288000000')
 })
 
 test('the rules screen offers presets, and keeps a value saved from elsewhere', async () => {

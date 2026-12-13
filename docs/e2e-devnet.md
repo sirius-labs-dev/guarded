@@ -4,6 +4,8 @@ The app was run on a clean Android 16 emulator (Pixel 7 profile, no Play Store) 
 
 Wallet used: `HuYwsnRY7UiNXFgGDTayX1ZRySYGFDDnHHN5mYfFG9eS` (a test account generated inside Fake Wallet).
 
+The pictures on this page were taken again on the evening of 13 December, after the interface was redrawn (section 8), on the same emulator with the same wallet. A picture shows the same step as the text beside it, with the amounts and the transaction of that later run; section 8 lists those transactions.
+
 ## 1. A guarded buy that passes
 
 Healthy token (TROLL). The report passes all rules, the quote is 0.5% from CoinGecko's price, the wallet signs one transaction, and the result screen lists what the guard program checked.
@@ -94,10 +96,49 @@ Still on 13 December, the release build (version 1.0.0, `arm64-v8a` and `x86_64`
 
 That run showed one fault: Settings said "v0.0.0". It was fixed, the APK was built again and signed with the release key, and that file is the one in the [1.0.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0). The published file was then installed on the same clean emulator: it starts in 1.7 seconds, loads the prepared tokens and the TROLL report from the public backend, shows a live quote, connects to Fake Wallet, shows "v1.0.0" in Settings and opens a shared address from a cold start. No buy was sent with the published file itself.
 
+## 8. The redesigned interface
+
+On the evening of 13 December every screen was redrawn: one dark theme, plain sections instead of cards, and a seal at the three moments where a decision is stated (the report's verdict, a buy the chain stopped, a trade that went through). What the app does was not changed. The debug build was then run again on the same emulator, with the same Fake Wallet account, against the public backend.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Guarded buy of TROLL | passed: 0.1 dSOL for 288.33 mirror TROLL, the price 0.56% from CoinGecko's | [`5RpeaLgh…v8iRA67j`](https://explorer.solana.com/tx/5RpeaLghJznVHQkb5xLUYQpJZDwwPWBhGpqvsAgPT2N3P135tcC6mbN18MavJEFF5CdwV1TjkZjmRNC7v8iRA67j?cluster=devnet) |
+| JitoSOL, sent anyway | stopped in `guard_begin`: 6000 `MintAuthorityActive` | [`yDwS6AKL…Y6WpA8uE`](https://explorer.solana.com/tx/yDwS6AKL4EFzWmC4zeJCwKqZtKP5FcS5Dh4dvCGtDVNsNAXUNJ5QKKAX1HKd1jSjeDdmVqC3UhN6cdFY6WpA8uE?cluster=devnet) |
+| CATE, sent anyway | stopped in `guard_end`: 6018 `PriceGapTooWide`, 30.1% above CoinGecko's price | [`2ZkRt3FA…XrNzcaEE`](https://explorer.solana.com/tx/2ZkRt3FAqn4rc2CeY7thiAbNLtuTDJjnW7FYHQniDXmXKvGwk3bA3SWJDEF83Gh5A1PovTEc81E5KeoJXrNzcaEE?cluster=devnet) |
+| `update_rules`: top-10 limit to 30% | saved | [`qqyDfmHX…YwFazEBt`](https://explorer.solana.com/tx/qqyDfmHX3xibakGoQpWwpLEWd3X5XyMMaNVUxHxEiLYTn2ZLu6VQ8d3a8eZGyUKh9r7bieXuWiHwk9bYwFazEBt?cluster=devnet) |
+| TROLL again | stopped in `guard_begin`: 6016 `HolderConcentrationTooHigh` | [`zw9y4gNA…fNtorGw5`](https://explorer.solana.com/tx/zw9y4gNAsaiFDrzwLTwNaRAWUQyM1EcLejd6ZGoG4JCwWhAo5jeqAnMN98Y2tXnwQHiKZN5G9RYR685fNtorGw5?cluster=devnet) |
+| `update_rules`: back to the defaults | saved | [`5F54Se1i…3ZKUAH7K`](https://explorer.solana.com/tx/5F54Se1i168wbwB6Rm9i7wtnLHrjQWbfXJB1kpg2Dn94cHSpgqahTLw42EH9ntgxgKJiCcRJLUhcUWKN3ZKUAH7K?cluster=devnet) |
+| The operator pulls 60% of the demo pool's liquidity | the alarm was in the app, and in Android's notifications, about 12 seconds later | [`3iGg5qt6…wJMV3cUo`](https://explorer.solana.com/tx/3iGg5qt6RLMtx9opRFB317tN612Qf9vKKD3wbCwbWr8pZx4g4YyUGpHf1ZZ6m1hc8WNfJ64nVmEe1ocjwJMV3cUo?cluster=devnet) |
+| Guarded exit, from the alarm | passed: 1,158 mirror TROLL for about 0.4 dSOL | [`w3fve77h…Rj87g88P`](https://explorer.solana.com/tx/w3fve77hfsfhRU9yPZgwsw1rxDJ3gJF2fHaBLWSMR1BDnLVgjd92uxkiJ2JPSVYrMQvik8YCbrpaabRRj87g88P?cluster=devnet) |
+| The operator puts the liquidity back | restored | [`5szbC4pW…fXWdUZo4`](https://explorer.solana.com/tx/5szbC4pWkKD9FGQyH478aPHMcmBBshTJGrtgcprFez4pd8F3suiP29aGzsBaH9biDSkFNCoZZwKfGuTjfXWdUZo4?cluster=devnet) |
+
+| The first screen | A report that fails | The sell screen | While the backend wakes |
+|---|---|---|---|
+| ![Entry](screens/01-entry.png) | ![Blocked](screens/04-report-blocked.png) | ![Sell](screens/22-guarded-exit-screen.png) | ![Waking](screens/20-server-waking.png) |
+
+For the last picture the report request was held back for nine seconds on the test computer; a backend that is waking up produces the same notice.
+
+The run showed two faults, and both were fixed:
+
+- A button with an icon could lose the last word of its label when its screen was drawn a second time ("Try to buy it anyway" became "Try to buy it"). The label now fills the button, with the icon inside the text.
+- After an exit that sold more of a token than this install had seen being bought (the wallet still held some from before a reinstall), a later buy of that token was not picked up by the rug alarm. The count of what is held now stops at zero.
+
+With both fixes in, the core was run once more:
+
+| Step | Result | Transaction |
+|---|---|---|
+| Guarded buy of TROLL | passed: 0.1 dSOL for 287.82 mirror TROLL | [`3he2XT4c…RcmR5Hib`](https://explorer.solana.com/tx/3he2XT4cefwZmwiYUjZPgYxw6kYviwRfz7ZqnNtqie8aRctwoZXJa5iip9osWvscj6gUSkdNTqXKRvbNRcmR5Hib?cluster=devnet) |
+| JitoSOL, sent anyway | stopped in `guard_begin`: 6000 `MintAuthorityActive` | [`2pYAY1oe…ZXsMxfEY`](https://explorer.solana.com/tx/2pYAY1oe6MmXc7wjeuHx74fF8gsVbFpPx6HLqdtAbgF7qgsctZ1PtupasHgZBnUxtBX5W8YdYfWqW1yjZXsMxfEY?cluster=devnet) |
+| The operator pulls 60% of the demo pool's liquidity | the newly bought TROLL was watched by itself; the alarm came about 12 seconds later | [`3ND2eoMk…K4b79Kkf`](https://explorer.solana.com/tx/3ND2eoMkuGabok1j6hDJx4kBq9bqPbH18ufjFmvHos1gQaDt4EEePvWug9dDLRCHvHFh3FUmQ6ujNZ4sK4b79Kkf?cluster=devnet) |
+| Guarded exit, from the alarm | passed: 287.82 mirror TROLL for 0.09962 dSOL | [`s2Adr3ff…m7UpQTeH`](https://explorer.solana.com/tx/s2Adr3ffdQ4KZYQSrVQP99uRpK2SatSK9Qix5moLgv675arbS9rKsYphnEZj57KA6wteKjTaJaKqz4Bm7UpQTeH?cluster=devnet) |
+| The operator puts the liquidity back | restored | [`9zRyTBm3…pmed95nh`](https://explorer.solana.com/tx/9zRyTBm3HnCExqU5NohAr5vvf6KvwKFHTCMbC6jRvDKY6a8drwmn9X1mzzJW3Zz6LHzE7BUtzCMzNkSpmed95nh?cluster=devnet) |
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
-- Sections 1 to 6 used the debug build through the Expo development client. The grey gear button in the screenshots belongs to that client and is not part of the app. Section 7 used the release APK.
+- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Section 7 used the release APK.
+- The redesigned interface of section 8 has been run as a debug build only. The published APK is 1.0.0, which has the earlier look.
+- The short vibration that goes with a verdict cannot be felt on an emulator.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
 - For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
 - One attempt failed before sending: the emulator lost DNS for a moment right after returning from the wallet. Nothing had been sent. Sending and confirming now retry, because once the wallet has signed, sending the same bytes again is harmless.

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { View } from 'react-native'
 import Animated, {
   Easing,
   Keyframe,
@@ -64,7 +65,8 @@ const SEAL: Record<SealKind, { color: string; glyph: Glyph; label: string; legen
 const BOX = 160
 const CENTER = BOX / 2
 const LEGEND_RADIUS = 58.5
-// The seal sits as a hand would leave it: a little off straight.
+// The seal sits as a hand would leave it: a little off straight. A stamped seal turns into that
+// angle as it lands (the arrival's own rotation is measured from it).
 const TILT = '-8deg'
 const LINES = [0, 20, 40, 60, 80, 100, 120, 140, 160]
 const CHECK = 'M71.5 80.5l6 6 11.5-12.5'
@@ -115,15 +117,15 @@ export function GuardUiSeal({
         entrance === 'stamp'
           ? // It comes down from just above the page and stops. Short, and it never bounces.
             new Keyframe({
-              0: { opacity: 0, transform: [{ scale: 1.3 }, { rotate: '-2deg' }] },
-              45: { opacity: 1, transform: [{ scale: 1.12 }, { rotate: '-5deg' }] },
-              100: { easing: EASE_OUT, opacity: 1, transform: [{ scale: 1 }, { rotate: TILT }] },
+              0: { opacity: 0, transform: [{ scale: 1.3 }, { rotate: '6deg' }] },
+              45: { opacity: 1, transform: [{ scale: 1.12 }, { rotate: '3deg' }] },
+              100: { easing: EASE_OUT, opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
             })
               .delay(AFTER_SCREEN_MS)
               .duration(SEAL_LANDS_MS - AFTER_SCREEN_MS)
           : new Keyframe({
-              0: { opacity: 0, transform: [{ scale: 1.06 }, { rotate: TILT }] },
-              100: { easing: EASE_OUT, opacity: 1, transform: [{ scale: 1 }, { rotate: TILT }] },
+              0: { opacity: 0, transform: [{ scale: 1.06 }] },
+              100: { easing: EASE_OUT, opacity: 1, transform: [{ scale: 1 }] },
             }).duration(SETTLE_MS)
       return keyframe.withCallback((finished) => {
         'worklet'
@@ -152,72 +154,75 @@ export function GuardUiSeal({
   }, [])
 
   return (
-    <Animated.View
-      accessibilityLabel={label}
-      accessibilityRole="image"
-      entering={arrival}
-      style={{ height: size, transform: [{ rotate: TILT }], width: size }}
-    >
-      <Svg height={size} viewBox={`0 0 ${BOX} ${BOX}`} width={size}>
-        <G fill="none" stroke={color}>
-          <Circle cx={CENTER} cy={CENTER} r={77} strokeWidth={2} />
-          <Circle cx={CENTER} cy={CENTER} r={72.5} strokeWidth={0.75} />
-          <Circle cx={CENTER} cy={CENTER} r={51} strokeWidth={0.75} />
-          <G opacity={0.4} strokeWidth={0.6}>
-            {LINES.map((angle) => (
-              <Ellipse
-                cx={CENTER}
-                cy={CENTER}
-                key={angle}
-                rx={46}
-                ry={15}
-                transform={`rotate(${angle} ${CENTER} ${CENTER})`}
+    // The arrival moves the outer view; the tilt belongs to the inner one. One view cannot hold both:
+    // an entering animation takes over the transform of the view it is on.
+    <Animated.View entering={arrival} style={{ height: size, width: size }}>
+      <View
+        accessibilityLabel={label}
+        accessibilityRole="image"
+        style={{ height: size, transform: [{ rotate: TILT }], width: size }}
+      >
+        <Svg height={size} viewBox={`0 0 ${BOX} ${BOX}`} width={size}>
+          <G fill="none" stroke={color}>
+            <Circle cx={CENTER} cy={CENTER} r={77} strokeWidth={2} />
+            <Circle cx={CENTER} cy={CENTER} r={72.5} strokeWidth={0.75} />
+            <Circle cx={CENTER} cy={CENTER} r={51} strokeWidth={0.75} />
+            <G opacity={0.4} strokeWidth={0.6}>
+              {LINES.map((angle) => (
+                <Ellipse
+                  cx={CENTER}
+                  cy={CENTER}
+                  key={angle}
+                  rx={46}
+                  ry={15}
+                  transform={`rotate(${angle} ${CENTER} ${CENTER})`}
+                />
+              ))}
+            </G>
+            <Circle cx={CENTER} cy={CENTER} fill={palette.background} r={21} strokeWidth={1.25} />
+            {glyph === 'lock' ? (
+              <G strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}>
+                <Rect height={13} rx={2.5} width={18} x={71} y={78.5} />
+                <Path d="M75 78.5v-4.5a5 5 0 0 1 10 0v4.5" />
+                <Circle cx={CENTER} cy={85} fill={color} r={1.1} />
+              </G>
+            ) : glyph === 'check' ? (
+              <AnimatedPath
+                animatedProps={checkProps}
+                d={CHECK}
+                strokeDasharray={CHECK_LENGTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
               />
-            ))}
+            ) : glyph === 'question' ? (
+              <G strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9}>
+                <Path d="M75.4 75.6a4.7 4.7 0 1 1 6.9 4.2c-1.5.9-2.3 1.9-2.3 3.4v.6" />
+                <Circle cx={CENTER} cy={88.4} fill={color} r={1.1} />
+              </G>
+            ) : (
+              <Path d="M73 80h14" strokeLinecap="round" strokeWidth={2} />
+            )}
           </G>
-          <Circle cx={CENTER} cy={CENTER} fill={palette.background} r={21} strokeWidth={1.25} />
-          {glyph === 'lock' ? (
-            <G strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}>
-              <Rect height={13} rx={2.5} width={18} x={71} y={78.5} />
-              <Path d="M75 78.5v-4.5a5 5 0 0 1 10 0v4.5" />
-              <Circle cx={CENTER} cy={85} fill={color} r={1.1} />
-            </G>
-          ) : glyph === 'check' ? (
-            <AnimatedPath
-              animatedProps={checkProps}
-              d={CHECK}
-              strokeDasharray={CHECK_LENGTH}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          ) : glyph === 'question' ? (
-            <G strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9}>
-              <Path d="M75.4 75.6a4.7 4.7 0 1 1 6.9 4.2c-1.5.9-2.3 1.9-2.3 3.4v.6" />
-              <Circle cx={CENTER} cy={88.4} fill={color} r={1.1} />
-            </G>
-          ) : (
-            <Path d="M73 80h14" strokeLinecap="round" strokeWidth={2} />
+          {/* Each letter is placed on the ring by its angle, so the legend closes exactly. */}
+          {glyphs.map((character, index) =>
+            character === ' ' ? null : (
+              <SvgText
+                fill={color}
+                fontFamily={fonts.dataMedium}
+                fontSize={11.5}
+                key={index}
+                textAnchor="middle"
+                transform={`rotate(${startAngle + index * step} ${CENTER} ${CENTER})`}
+                x={CENTER}
+                y={CENTER - LEGEND_RADIUS}
+              >
+                {character}
+              </SvgText>
+            ),
           )}
-        </G>
-        {/* Each letter is placed on the ring by its angle, so the legend closes exactly. */}
-        {glyphs.map((character, index) =>
-          character === ' ' ? null : (
-            <SvgText
-              fill={color}
-              fontFamily={fonts.dataMedium}
-              fontSize={11.5}
-              key={index}
-              textAnchor="middle"
-              transform={`rotate(${startAngle + index * step} ${CENTER} ${CENTER})`}
-              x={CENTER}
-              y={CENTER - LEGEND_RADIUS}
-            >
-              {character}
-            </SvgText>
-          ),
-        )}
-      </Svg>
+        </Svg>
+      </View>
     </Animated.View>
   )
 }

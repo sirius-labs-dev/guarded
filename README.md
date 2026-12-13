@@ -18,6 +18,7 @@ More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-d
 - The backend is **live** at `https://guarded-api.onrender.com` ([health](https://guarded-api.onrender.com/api/health)): one free Render instance that runs the API and the rug-alarm watcher together, as [render.yaml](render.yaml) describes. It holds the CoinGecko key; the app holds none.
 - The app runs on an Android emulator with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet against a backend on the developer's machine; a report, a guarded buy and an on-chain rejection were run again against the public backend. See [docs/e2e-devnet.md](docs/e2e-devnet.md).
 - The **release APK is published**: [Guarded 1.0.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0) ([download](https://github.com/sirius-labs-dev/guarded/releases/download/v1.0.0/guarded-1.0.0.apk), 93 MB, for arm64 phones and x86_64 emulators). A release build was run on a clean emulator with nothing but Fake Wallet installed, against the public backend: test funds from the faucet, a guarded buy, an on-chain rejection, the rug alarm and a guarded exit. See section 7 of [docs/e2e-devnet.md](docs/e2e-devnet.md).
+- The interface was redrawn on 13 December (one dark theme; the screenshots here show it) and run end to end again as a debug build: section 8 of [docs/e2e-devnet.md](docs/e2e-devnet.md). The published APK 1.0.0 still has the earlier look.
 
 ## Judge mode: devnet mirror token
 
@@ -176,8 +177,8 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 |---|---|---|
 | Guard program, local validator | `npm run program:test` | 55 of 55 |
 | Guard program with real Jupiter swaps on copied mainnet pools | `npm run fork:test` | passes on Meteora DLMM, Orca Whirlpool, Pump.fun AMM, Raydium CPMM |
-| Backend | `cd backend && npm test` | 47 of 47 |
-| App logic, instruction encoding (byte for byte against the Anchor client) and the Seeker checks | `cd app && npm test` | 26 of 26 |
+| Backend | `cd backend && npm test` | 50 of 50 |
+| App logic, instruction encoding (byte for byte against the Anchor client), the Seeker checks and the colours' contrast | `cd app && npm test` | 29 of 29 |
 | dApp Store listing against the published rules | `npm run store:check` | 20 of 20, with the open items listed |
 | All four scenarios on devnet with a throwaway wallet | `npm run judge:check` | every scenario as listed above |
 | The app on an emulator with Fake Wallet | by hand | [docs/e2e-devnet.md](docs/e2e-devnet.md) |
@@ -208,3 +209,5 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 Licensed under the [MIT License](LICENSE).
 
 Token and market data by [CoinGecko API](https://www.coingecko.com/en/api).
+
+The interface is set in Spectral, IBM Plex Sans and IBM Plex Mono, used under the SIL Open Font License.

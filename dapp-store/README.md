@@ -14,7 +14,7 @@ paste. Rules as read in Solana Mobile's docs on 13 Dec 2026:
 | [`assets/icon-512.png`](assets/icon-512.png) | The icon: 512×512, with a background colour, no transparency. |
 | [`assets/banner-1200x600.png`](assets/banner-1200x600.png) | The banner at the top of the listing: 1200×600. |
 | [`assets/screenshots/`](assets/screenshots/) | Six previews, all 1080×1920 (portrait 9:16), each under 3 MB. Four to eight are asked for. |
-| [`make-assets.py`](make-assets.py) | Draws all of the above and the app's own icons from `docs/screens`. `python3 dapp-store/make-assets.py` (needs Pillow). |
+| [`make-assets.py`](make-assets.py) | Draws all of the above and the app's own icons, in the app's colours and fonts, with the screens from `docs/screens`. `python3 dapp-store/make-assets.py` (needs Pillow, and `npm install` in `app/` for the fonts). |
 | [`../docs/privacy.md`](../docs/privacy.md), [`../docs/terms.md`](../docs/terms.md) | The privacy policy and the terms of use the listing links to. |
 
 ## Check it
