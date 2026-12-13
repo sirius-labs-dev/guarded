@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Image, Text, View } from 'react-native'
 
+import { fonts } from '@/features/shell/util/palette'
+
 export function GuardUiTokenAvatar({
   imageUrl,
   size = 48,
@@ -24,8 +26,9 @@ export function GuardUiTokenAvatar({
     )
   }
   return (
-    <View className="items-center justify-center bg-neutral-200 dark:bg-neutral-800" style={style}>
-      <Text className="font-bold text-neutral-600 dark:text-neutral-300" style={{ fontSize: size * 0.4 }}>
+    <View className="items-center justify-center bg-surface-tertiary" style={style}>
+      {/* Sized with the circle, so it is the one text outside the type scale. */}
+      <Text className="text-muted" style={{ fontFamily: fonts.uiMedium, fontSize: size * 0.4 }}>
         {(symbol ?? '?').slice(0, 1).toUpperCase()}
       </Text>
     </View>

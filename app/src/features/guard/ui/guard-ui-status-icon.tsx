@@ -2,19 +2,28 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ComponentProps } from 'react'
 
 import type { RuleStatus } from '@/features/guard/util/evaluate-rules'
+import type { ShellUiTextTone } from '@/features/shell/ui/shell-ui-text'
+import { palette } from '@/features/shell/util/palette'
 
 export const STATUS_COLOR: Record<RuleStatus, string> = {
-  fail: '#DC2626',
-  later: '#208AEF',
-  pass: '#059669',
-  unknown: '#D97706',
+  fail: palette.danger,
+  later: palette.muted,
+  pass: palette.success,
+  unknown: palette.warning,
+}
+
+export const STATUS_TONE: Record<RuleStatus, ShellUiTextTone> = {
+  fail: 'danger',
+  later: 'muted',
+  pass: 'success',
+  unknown: 'warning',
 }
 
 const ICON: Record<RuleStatus, ComponentProps<typeof Ionicons>['name']> = {
-  fail: 'close-circle',
-  later: 'time',
-  pass: 'checkmark-circle',
-  unknown: 'help-circle',
+  fail: 'close',
+  later: 'time-outline',
+  pass: 'checkmark',
+  unknown: 'help',
 }
 
 const LABEL: Record<RuleStatus, string> = {
@@ -24,6 +33,6 @@ const LABEL: Record<RuleStatus, string> = {
   unknown: 'Unknown',
 }
 
-export function GuardUiStatusIcon({ size = 24, status }: { size?: number; status: RuleStatus }) {
+export function GuardUiStatusIcon({ size = 18, status }: { size?: number; status: RuleStatus }) {
   return <Ionicons accessibilityLabel={LABEL[status]} color={STATUS_COLOR[status]} name={ICON[status]} size={size} />
 }

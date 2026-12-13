@@ -1,23 +1,32 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { cn } from 'heroui-native/utils'
-import type { ComponentProps } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 
+import { GuardUiSeal, type SealKind } from '@/features/guard/ui/guard-ui-seal'
 import type { Evaluation } from '@/features/guard/util/evaluate-rules'
+import { ShellUiText, type ShellUiTextTone } from '@/features/shell/ui/shell-ui-text'
 
-type Look = { className: string; icon: ComponentProps<typeof Ionicons>['name']; title: string }
+type Look = { label: string; seal: SealKind; title: string; tone: ShellUiTextTone }
 
 const LOOK: Record<Evaluation['verdict'], Look> = {
-  block: { className: 'bg-red-600', icon: 'hand-left', title: 'The guard would stop this buy' },
-  pass: { className: 'bg-emerald-600', icon: 'shield-checkmark', title: 'Passes all of your rules' },
-  unsure: { className: 'bg-amber-600', icon: 'help-buoy', title: 'Not everything could be checked yet' },
+  block: { label: 'Your rules say no', seal: 'would-stop', title: 'The guard would stop this buy', tone: 'danger' },
+  pass: { label: 'Your rules say yes', seal: 'would-pass', title: 'Passes all of your rules', tone: 'success' },
+  unsure: {
+    label: 'Your rules cannot say yet',
+    seal: 'unsure',
+    title: 'Not everything could be checked yet',
+    tone: 'warning',
+  },
+}
+
+const UNGUARDABLE: Look = {
+  label: 'Outside the guard',
+  seal: 'unmeasured',
+  title: 'This token cannot be bought through the guard',
+  tone: 'muted',
 }
 
 /** The answer at a glance: what would happen to a guarded buy of this token right now. */
 export function GuardUiVerdictBanner({ evaluation, guardable }: { evaluation: Evaluation; guardable: boolean }) {
-  const look: Look = guardable
-    ? LOOK[evaluation.verdict]
-    : { className: 'bg-neutral-700', icon: 'remove-circle', title: 'This token cannot be bought through the guard' }
+  const look = guardable ? LOOK[evaluation.verdict] : UNGUARDABLE
   const checked = evaluation.rules.filter((rule) => rule.status !== 'later').length
   const detail = !guardable
     ? 'It has no SOL pool that CoinGecko indexes, so there is nothing for the guard to measure.'
@@ -28,12 +37,18 @@ export function GuardUiVerdictBanner({ evaluation, guardable }: { evaluation: Ev
         : `All ${checked} rules pass now. They are checked again on-chain, inside the transaction, when you buy.`
 
   return (
-    <View accessibilityRole="summary" className={cn('gap-2 rounded-3xl p-5', look.className)}>
-      <View className="flex-row items-center gap-3">
-        <Ionicons color="#FFFFFF" name={look.icon} size={32} />
-        <Text className="flex-1 text-2xl font-bold leading-7 text-white">{look.title}</Text>
+    <View accessibilityRole="summary" className="gap-4">
+      <View className="flex-row items-center gap-4">
+        {/* The key makes a changed conclusion arrive as a new seal. */}
+        <GuardUiSeal entrance="settle" key={look.seal} kind={look.seal} size={124} />
+        <View className="flex-1 gap-2">
+          <ShellUiText tone={look.tone} variant="label">
+            {look.label}
+          </ShellUiText>
+          <ShellUiText variant="verdict">{look.title}</ShellUiText>
+        </View>
       </View>
-      <Text className="text-base leading-6 text-white/90">{detail}</Text>
+      <ShellUiText tone="muted">{detail}</ShellUiText>
     </View>
   )
 }
