@@ -105,7 +105,7 @@ To check a snapshot by hand: verify `signature` over `message` with the `attesto
 - **Mainnet tokens:** one CoinGecko WebSocket connection streams the price and the reserve of the largest pool of every registered token (up to 100 per connection).
 - **Devnet demo pools:** CoinGecko does not index devnet, so the pool's quote vault is read from the devnet RPC every 5 seconds. These alerts are labelled as demo.
 - **Rule:** an alert is raised when liquidity falls 25% or more, or the price 40% or more, from the highest value of the last 5 minutes. After an alert the same token stays quiet for 10 minutes. All four numbers are settings (`.env.example`).
-- **Delivery:** the alert is stored for `GET /api/alerts`, and sent through Expo's push service when the installation registered a push token.
+- **Delivery:** the alert is stored for `GET /api/alerts`. The app asks for new alerts every 10 seconds while it runs and raises a local notification itself, so no push service is needed. When an installation registered an Expo push token, the alert is also sent through Expo's push service; the current app build registers none.
 
 The API and the watcher share registrations and alerts through one JSON file (`.data/store.json`). That works on one machine. A hosted deployment needs a shared store behind the same `Store` interface (`src/store.ts`); until one is configured, `POST /api/watch` answers 501 on Vercel.
 
@@ -126,7 +126,7 @@ An attestor key is any Solana keypair, for example `solana-keygen new -o attesto
 
 ```bash
 curl "http://localhost:8787/api/report?mint=<token address>"
-curl "http://localhost:8787/api/attest?mint=<token address>&cluster=devnet"
+curl "http://localhost:8787/api/attest?cluster=devnet&scenario=healthy"
 ```
 
 ## Tested against the guard program

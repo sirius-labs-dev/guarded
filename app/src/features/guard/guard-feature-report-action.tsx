@@ -8,6 +8,7 @@ import { Text, View } from 'react-native'
 import { useGuardMode } from '@/features/guard/data-access/guard-mode'
 import { fetchQuote, isReady, useScenarios } from '@/features/guard/data-access/judge'
 import type { Report } from '@/features/guard/data-access/report-types'
+import { useRules } from '@/features/guard/data-access/use-rules'
 import { GuardUiFact } from '@/features/guard/ui/guard-ui-fact'
 import type { Evaluation } from '@/features/guard/util/evaluate-rules'
 import { formatPercent, formatSmall, formatUnits } from '@/features/guard/util/format'
@@ -22,11 +23,7 @@ const VIEW_ONLY_SPEND = 100_000_000n // 0.1 SOL
  */
 export function GuardFeatureReportAction({ evaluation, report }: { evaluation: Evaluation; report: Report }) {
   const mode = useGuardMode()
-  return mode === 'judge' ? (
-    <JudgeAction evaluation={evaluation} report={report} />
-  ) : (
-    <MainnetQuote evaluation={evaluation} report={report} />
-  )
+  return mode === 'judge' ? <JudgeAction evaluation={evaluation} report={report} /> : <MainnetQuote report={report} />
 }
 
 function JudgeAction({ evaluation, report }: { evaluation: Evaluation; report: Report }) {
@@ -66,7 +63,7 @@ function JudgeAction({ evaluation, report }: { evaluation: Evaluation; report: R
   )
 }
 
-function MainnetQuote({ evaluation, report }: { evaluation: Evaluation; report: Report }) {
+function MainnetQuote({ report }: { report: Report }) {
   const quote = useQuery({
     enabled: report.guardable,
     queryFn: () => fetchQuote({ amount: VIEW_ONLY_SPEND, mint: report.mint, side: 'buy' }),
@@ -76,7 +73,7 @@ function MainnetQuote({ evaluation, report }: { evaluation: Evaluation; report: 
   })
   const reference = report.facts.priceSol
   const gap = quote.data && reference ? priceGapFromPrices(quote.data.priceSol, reference) : null
-  const gapRule = evaluation.rules.find((rule) => rule.id === 'price_gap')
+  const { rules } = useRules()
 
   return (
     <Card className="gap-3 p-5">
@@ -97,7 +94,7 @@ function MainnetQuote({ evaluation, report }: { evaluation: Evaluation; report: 
             {quote.data.source === 'jupiter'
               ? `Quote from Jupiter${quote.data.route.length ? ` (${quote.data.route.join(', ')})` : ''}, single pool. Price from CoinGecko.`
               : 'Jupiter gave no single-pool route, so this is CoinGecko’s pool price.'}
-            {gapRule ? ` ${gapRule.text}` : ''}
+            {` A guarded buy is undone on-chain when this gap is over your ${formatPercent(rules.maxPriceGapPct)} limit.`}
           </Text>
         </>
       ) : (

@@ -1,0 +1,154 @@
+# Guarded
+
+**A buy that obeys your rules, or does not happen.**
+
+Guarded is a native Android app for people who buy long-tail Solana tokens from their phone. Share a token address into it and you get a plain-language risk report made from CoinGecko data. Tap **Guarded buy** and a small Solana program rides in the same transaction as the swap: it checks your rules on-chain, and if the trade is unsafe, the whole transaction is undone. For tokens you hold, a rug alarm watches the pool and offers a guarded exit.
+
+Built for the CoinGecko API × Superteam "Long Tail" hackathon, Seeker Mobile Apps track. All work is from December 2026.
+
+| The report | Before you sign | The chain said no | Rug alarm |
+|---|---|---|---|
+| ![Risk report](docs/screens/02-report-pass.png) | ![Price warning](docs/screens/08-price-warning.png) | ![Chain rejected](docs/screens/11-chain-rejected-price.png) | ![Alarms](docs/screens/15-alarms.png) |
+
+More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-devnet.md).
+
+## Status (13 December 2026)
+
+- The guard program is **live on devnet**. It is not on mainnet.
+- The app runs on an Android emulator against a locally running backend, with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet: see [docs/e2e-devnet.md](docs/e2e-devnet.md).
+- **Not done yet:** the backend is not deployed to a public host, and no release APK is published. Until then, run it from source as described under "Run it".
+
+## Judge mode: devnet mirror token
+
+CoinGecko has data for mainnet tokens only, and Jupiter's pools do not exist on devnet. A real mainnet buy costs real money. So the app has two modes, and says which one it is in on every screen that matters.
+
+**Judge mode (the default)** lets you watch the guard program accept and reject real transactions with test funds:
+
+- The **report** is for the **real mainnet token**, from live CoinGecko data.
+- The **buy** runs on **devnet**, against a **mirror** of that token: a devnet mint with the same decimals, and a demo pool that fills at the live Jupiter quote for the real token.
+- The **guard program is the same program** either way. It reads the mirror's mint account and the demo pool's vaults on-chain, verifies the signed CoinGecko snapshot of the real token, and measures what arrived in your wallet.
+- What is a stand-in: the swap leg (`programs/demo-swap`, a pool that fills at a stated price) and the quote token (**dSOL**, a mintable "demo SOL" with no value, because devnet SOL is too scarce to fill pools with).
+
+Four prepared tokens are one tap away on the first screen:
+
+| Scenario | Real token | What you see |
+|---|---|---|
+| Healthy token | TROLL | The buy goes through; the result screen lists what was checked. |
+| Mint authority is live | JitoSOL | `guard_begin` reads the mint on-chain and rejects: `MintAuthorityActive`. |
+| Ten wallets hold most of it | ACT | CoinGecko reports about 80% in ten wallets; `guard_begin` rejects: `HolderConcentrationTooHigh`. |
+| Pool fills 30% worse than the market | CATE | The report is clean, but this demo pool cheats on the fill. `guard_end` measures what arrived and rejects: `PriceGapTooWide`. |
+
+A rejected buy is sent without the RPC's pre-check, so it **lands on-chain** and the app links to it in Solana Explorer. The rejection is a fact of the chain, not something the app claims. It costs the network fee (0.00001 SOL) and nothing else: your funds never leave your wallet.
+
+**Mainnet mode** is view-only: the report and a live Jupiter quote compared with CoinGecko's price. It never asks the wallet for a signature.
+
+## How it works
+
+One transaction, signed once in the wallet:
+
+```text
+Ed25519 verify · guard_begin · swap · guard_end        buy
+Ed25519 verify · exit_begin  · swap · exit_end         sell
+```
+
+- **Read on-chain, inside the transaction:** mint authority, freeze authority, Token-2022 extensions that can block, tax or take tokens, the pool's liquidity, and what actually moved in and out of your wallet.
+- **From a signed CoinGecko snapshot:** the top-10 holder share, the pool's age and the price. The program cannot call an API, so these arrive as an 80-byte message signed by an attestor. It is a receipt for what you were shown, not an oracle: your own rules account names the one key it accepts, the attestor is open source (`backend/`), the message carries a hash of the raw CoinGecko responses, and it expires after about a minute. Unknown values are encoded so that the rule fails.
+- **Your rules** (minimum liquidity, minimum pool age, maximum top-10 share, maximum price gap, exit price floor) live in an account derived from your wallet. Only your wallet can change them, from the Rules tab.
+- Before asking for a signature, the app compares the quote with CoinGecko's price and warns when it is past your limit.
+
+Details: [docs/guard-program.md](docs/guard-program.md).
+
+## How the CoinGecko API is used
+
+The app never talks to CoinGecko directly and holds no API key: the key lives only in the backend (`backend/`), which the app calls.
+
+| CoinGecko endpoint | Used for |
+|---|---|
+| `GET /onchain/networks/solana/tokens/{address}/info` | Mint and freeze authority, top-10 holder share, holder count, GeckoTerminal score. |
+| `GET /onchain/networks/solana/tokens/{address}/pools` | Finding the token's SOL pool with the largest reserve. |
+| `GET /onchain/networks/solana/pools/{address}` | Price in SOL, reserve, pool age, buys and sells. Also turns a shared pool address into its token. |
+| `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | The 24-hour price chart in the report. |
+| WebSocket `OnchainSimpleTokenPrice` | The rug alarm: price and pool reserve of every watched token. |
+
+The same figures are used three times: shown in the report, compared with your rules before you sign, and signed into the snapshot that the guard program enforces on-chain. "Data by CoinGecko API" is shown wherever the data is on screen. More in [backend/README.md](backend/README.md).
+
+## How Solana Mobile is used
+
+- Scaffolded from the official Solana Mobile template (`npx solana-mobile@latest create`, the `expo-kit-wallet` template): Expo, React Native, Solana Kit. A native Android app, not a wrapped website.
+- **Mobile Wallet Adapter** connects the wallet and signs every transaction the app sends: the guarded buy, the guarded exit, and creating or changing the rules account. Tested with Fake Wallet on a clean emulator.
+- **Android share target:** in any app or browser, tap Share and choose Guarded; the report for the address or link opens straight away. Pasting an address works too, and there is a QR scanner.
+- **Local notifications** for rug alarms, with a tap that opens the guarded exit.
+- The Wallet tab, from the template, shows the wallet's `.skr` name and a badge when it holds a Seeker Genesis Token.
+
+## Run it
+
+Needs Node 22 or newer, an Android emulator or phone, and a CoinGecko API key (this project was built with an Analyst key, which includes the WebSocket stream).
+
+**1. Backend** (holds the CoinGecko key and the attestor key):
+
+```bash
+cd backend
+npm install
+cp .env.example .env.local   # fill in the CoinGecko key and an attestor key
+npm run dev                  # the API on http://localhost:8787
+npm run watcher              # the rug alarm, in a second terminal
+```
+
+The judge faucet also needs the operator key that created the devnet mirror tokens (`JUDGE_OPERATOR_SECRET`); without it the faucet is off and a wallet needs its own devnet SOL and dSOL. `npm run judge:setup` (repository root) creates a set of mirrors and pools of your own; see [backend/README.md](backend/README.md).
+
+**2. App:**
+
+```bash
+cd app
+npm install
+npm run android              # builds and installs the development client
+npx expo start --dev-client
+```
+
+The app looks for the backend at `http://10.0.2.2:8787`, the emulator's address for your computer. To point it elsewhere, set `EXPO_PUBLIC_BACKEND_URL` (see `app/.env.example`).
+
+**3. A wallet:** any Mobile Wallet Adapter wallet set to devnet. For an emulator: `npx solana-mobile@latest device install fakewallet`.
+
+Then: open Guarded, tap one of the four prepared tokens, tap the buy button, tap **Get test funds** (devnet SOL for fees and 10 dSOL from the judge faucet), and sign.
+
+## Programs on devnet
+
+| Program | Address |
+|---|---|
+| Guard (Anchor, `programs/guard`) | [`A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ`](https://explorer.solana.com/address/A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ?cluster=devnet) |
+| Demo swap leg, devnet only (`programs/demo-swap`) | [`4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs`](https://explorer.solana.com/address/4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs?cluster=devnet) |
+
+The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed in [`backend/judge-mode.devnet.json`](backend/judge-mode.devnet.json).
+
+## Tests
+
+| What | Command | Result on 13 Dec 2026 |
+|---|---|---|
+| Guard program, local validator | `npm run program:test` | 55 of 55 |
+| Guard program with real Jupiter swaps on copied mainnet pools | `npm run fork:test` | passes on Meteora DLMM, Orca Whirlpool, Pump.fun AMM, Raydium CPMM |
+| Backend | `cd backend && npm test` | 40 of 40 |
+| App logic and instruction encoding (byte for byte against the Anchor client) | `cd app && npm test` | 18 of 18 |
+| All four scenarios on devnet with a throwaway wallet | `npm run judge:check` | every scenario as listed above |
+| The app on an emulator with Fake Wallet | by hand | [docs/e2e-devnet.md](docs/e2e-devnet.md) |
+
+## Honest limits
+
+- Devnet only. A mainnet buy needs the guard program deployed there and Jupiter's swap in place of the demo leg; the program has been run against real Jupiter swap instructions on copied mainnet pools (`npm run fork:test`), but the app does not sign on mainnet.
+- Single-pool, SOL-quoted routes only. A token whose only market is a bonding curve cannot be bought through the guard.
+- CoinGecko's pool price and a real fill can differ by a few percent within a minute on a fast-moving token, so a tight price limit will sometimes reject an honest buy. The app shows the gap before you sign.
+- Rug alarms arrive while the app is running: it asks the backend every 10 seconds and raises the notification itself. There is no push service, so a closed app gets no alarm.
+- In judge mode the rug that sets off an alarm is staged: the demo operator pulls liquidity out of a demo pool (`npm run judge:rug`).
+- A real QR code has not been scanned on the emulator; the scanner screen and its permission flow were checked.
+
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `app/` | The Android app (Expo, React Native). |
+| `backend/` | Report, attestor, quotes, judge-mode faucet and the rug-alarm watcher. |
+| `programs/guard/` | The guard program (Anchor). |
+| `programs/demo-swap/` | The devnet swap leg. |
+| `scripts/` | Deploy, devnet checks, judge-mode setup. |
+| `docs/` | Program write-up, CoinGecko notes, the end-to-end run and screenshots. |
+
+Token and market data by [CoinGecko API](https://www.coingecko.com/en/api).
