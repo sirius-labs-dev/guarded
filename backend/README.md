@@ -8,7 +8,7 @@ The server side of Guarded. It does three things:
 
 The CoinGecko API key lives only here. The app never holds it and it is not in the APK.
 
-**Status (13 Dec 2026):** everything below runs and is tested on a developer machine against the live CoinGecko API. It is not deployed to a public host yet; `../render.yaml` describes the hosting that is planned (see "Hosting").
+**Status (13 Dec 2026):** live at `https://guarded-api.onrender.com`, as one free web service on Render that `../render.yaml` describes (see "Hosting"). Everything below also runs on a developer machine against the live CoinGecko API.
 
 ## Endpoints
 
@@ -158,12 +158,19 @@ This copies real mainnet pools into a local VM and sends guarded transactions th
 
 ## Hosting
 
-Not deployed yet (13 Dec 2026). What is prepared:
+Deployed on 13 Dec 2026 at `https://guarded-api.onrender.com` (Render, free web service, Frankfurt, Node 22), from `../render.yaml`:
 
 - **One process:** `npm start` (`src/server.ts --watcher`) serves the API and runs the watcher, sharing the file store. `../render.yaml` describes it as one free web service on Render; nothing else is needed.
-- **What a free instance means:** it sleeps after 15 minutes without a request and takes about a minute to wake, and its disk is not kept. The app waits for the first answer and says the server is waking; it registers its alarms again when the backend has forgotten them.
+- **What a free instance means:** it sleeps after 15 minutes without a request, and its disk is not kept. The first request after 17 idle minutes took 23 seconds when measured (the process had restarted; the next request took a quarter of a second); the host says waking can take about a minute. The app waits for the first answer and says the server is waking; it registers its alarms again when the backend has forgotten them.
 - **Settings:** see `.env.example`. On a host, `COINGECKO_API_KEY`, `ATTESTOR_SECRET_DEVNET` and `JUDGE_OPERATOR_SECRET` are environment secrets. `ATTESTOR_SECRET_MAINNET` is left unset: the app does not sign on mainnet. Nothing secret is in this repository.
 - **Other shapes:** the files in `api/` are standard `Request` to `Response` handlers, so they can run as serverless functions, but the in-memory limits and the file store do not hold there. `Dockerfile` describes the watcher alone as a container; that image has not been built.
+
+Checked on the live address on 13 Dec 2026:
+
+- `/api/health` names the devnet attestor `GpERZDuP6yTRf2mccbNNaahFfARBuVEuuXoGxd8eBTAY`, the key the devnet rules accounts trust, and no mainnet attestor.
+- Report, snapshot (the signature verified off the host under that key, expiry about 150 slots ahead), quote, scenarios and alerts all answer; a bad address gets 400. The answers were searched for the CoinGecko key and for both signing keys (as base58, hex, base64 and number array), and the host's log for anything shaped like them: none.
+- The faucet reports that its key matches the registry's operator (`faucetEnabled` in `/api/scenarios`). A wallet that had already claimed was refused twice with 409, from the chain's state, and the faucet's balance did not change. A first claim paid from this host has not been made yet.
+- From the app on an emulator: a guarded buy that passed ([transaction](https://explorer.solana.com/tx/5QC8efLx7Ufn5h2LfjV4ZHYHhtKmDawGNz1X7EuHqHBzLdmAmv14kWittv59Zd8sxhu5FoDRPRrp135xD2dggEDo?cluster=devnet)) and one the chain rejected with `MintAuthorityActive` ([transaction](https://explorer.solana.com/tx/zozPJyxgkqup3nGWhZbPfnEPWrfQGbNf4RkXRL7TjStNfUxpMg6WjnTyLLLdvwGZGAnfTJTergG4zAbc6jpkYmH?cluster=devnet)), both with snapshots this host signed.
 
 ## Limits
 
@@ -171,4 +178,4 @@ Not deployed yet (13 Dec 2026). What is prepared:
 - CoinGecko's pool price and the executed price can differ by a few percent within a minute on fast-moving tokens. The snapshot uses the freshest pool price CoinGecko serves and expires quickly; the app should compare the swap quote with the attested price before asking for a signature.
 - The snapshot names the token, not the pool. The program separately binds the measured vaults to the pool the swap really used.
 - The faucet stops rather than guesses: someone who floods its address with look-alike memo transactions (more than 40 unchecked ones in a day) can keep it closed, though not empty it. It reads its history from the public devnet RPC, so it is also closed while that RPC does not answer.
-- The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits, and each network address gets 60 requests a minute on the endpoints that use CoinGecko. Those counters are held in memory and start again when the process restarts. The caller's address comes from the header the host's proxy writes; which header that is has to be checked on the host.
+- The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits, and each network address gets 60 requests a minute on the endpoints that use CoinGecko. Those counters are held in memory and start again when the process restarts. The caller's address comes from the header the host's proxy writes. Checked on the live host: requests that carried made-up `True-Client-IP`, `X-Real-IP` and `X-Forwarded-For` headers were still counted as one caller and refused after the limit, and a request that carries its own `CF-Connecting-IP` is refused by Cloudflare, in front of Render, before it reaches the backend.

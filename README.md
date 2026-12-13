@@ -15,8 +15,9 @@ More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-d
 ## Status (13 December 2026)
 
 - The guard program is **live on devnet**. It is not on mainnet.
-- The app runs on an Android emulator against a locally running backend, with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet: see [docs/e2e-devnet.md](docs/e2e-devnet.md).
-- **Not done yet:** the backend is not deployed to a public host, and no release APK is published. Until then, run it from source as described under "Run it". [render.yaml](render.yaml) describes the hosting that is planned: one free instance that runs the API and the rug-alarm watcher together.
+- The backend is **live** at `https://guarded-api.onrender.com` ([health](https://guarded-api.onrender.com/api/health)): one free Render instance that runs the API and the rug-alarm watcher together, as [render.yaml](render.yaml) describes. It holds the CoinGecko key; the app holds none.
+- The app runs on an Android emulator with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet against a backend on the developer's machine; a report, a guarded buy and an on-chain rejection were run again against the public backend. See [docs/e2e-devnet.md](docs/e2e-devnet.md).
+- **Not done yet:** no release APK is published. Until then, build the app from source as described under "Run it".
 
 ## Judge mode: devnet mirror token
 
@@ -130,20 +131,9 @@ After that, **the one step left is the submission itself**: a publisher profile 
 
 ## Run it
 
-Needs Node 22 or newer, an Android emulator or phone, and a CoinGecko API key (this project was built with an Analyst key, which includes the WebSocket stream).
+Needs Node 22 or newer and an Android emulator or phone. The app talks to the public backend, so no CoinGecko key is needed to try it.
 
-**1. Backend** (holds the CoinGecko key and the attestor key):
-
-```bash
-cd backend
-npm install
-cp .env.example .env.local   # fill in the CoinGecko key and an attestor key
-npm start                    # the API and the rug-alarm watcher on http://localhost:8787
-```
-
-The judge faucet also needs the operator key that created the devnet mirror tokens (`JUDGE_OPERATOR_SECRET`); without it the faucet is off and a wallet needs its own devnet SOL and dSOL. `npm run judge:setup` (repository root) creates a set of mirrors and pools of your own; see [backend/README.md](backend/README.md).
-
-**2. App:**
+**1. App:**
 
 ```bash
 cd app
@@ -152,11 +142,22 @@ npm run android              # builds and installs the development client
 npx expo start --dev-client
 ```
 
-The app looks for the backend at `http://10.0.2.2:8787`, the emulator's address for your computer. To point it elsewhere, set `EXPO_PUBLIC_BACKEND_URL` (see `app/.env.example`).
-
-**3. A wallet:** any Mobile Wallet Adapter wallet set to devnet. For an emulator: `npx solana-mobile@latest device install fakewallet`.
+**2. A wallet:** any Mobile Wallet Adapter wallet set to devnet. For an emulator: `npx solana-mobile@latest device install fakewallet`.
 
 Then: open Guarded, tap one of the four prepared tokens, tap the buy button, tap **Get test funds** (devnet SOL for fees and 10 dSOL from the judge faucet), and sign.
+
+**Your own backend (optional).** It holds the CoinGecko key and the attestor key, so it needs a CoinGecko API key (this project was built with an Analyst key, which includes the WebSocket stream):
+
+```bash
+cd backend
+npm install
+cp .env.example .env.local   # fill in the CoinGecko key and an attestor key
+npm start                    # the API and the rug-alarm watcher on http://localhost:8787
+```
+
+Then point the app at it: copy `app/.env.example` to `app/.env.local` (`EXPO_PUBLIC_BACKEND_URL=http://10.0.2.2:8787`, the emulator's address for your computer) and restart Metro. A rules account names the attestor it trusts, so the app asks you to save your rules again when the backend's attestor key is a different one.
+
+The judge faucet also needs the operator key that created the devnet mirror tokens (`JUDGE_OPERATOR_SECRET`); without it the faucet is off and a wallet needs its own devnet SOL and dSOL. `npm run judge:setup` (repository root) creates a set of mirrors and pools of your own; see [backend/README.md](backend/README.md).
 
 ## Programs on devnet
 
@@ -185,7 +186,7 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 - Single-pool, SOL-quoted routes only. A token whose only market is a bonding curve cannot be bought through the guard.
 - CoinGecko's pool price and a real fill can differ by a few percent within a minute on a fast-moving token, so a tight price limit will sometimes reject an honest buy. The app shows the gap before you sign.
 - Rug alarms arrive while the app is running: it asks the backend every 10 seconds and raises the notification itself. There is no push service, so a closed app gets no alarm.
-- The backend is written for one free host instance that sleeps when nobody uses it. The first request after a pause can take about a minute (the app waits and says so), and the rug-alarm watcher only runs while that instance is awake, so a fall that happens while it sleeps is not noticed.
+- The backend runs on one free host instance that sleeps after 15 minutes without a request. The first request after that took 23 seconds when it was measured on 13 Dec 2026, and the host says it can take about a minute (the app waits up to 75 seconds and says so). The rug-alarm watcher only runs while that instance is awake, so a fall that happens while it sleeps is not noticed.
 - In judge mode the rug that sets off an alarm is staged: the demo operator pulls liquidity out of a demo pool (`npm run judge:rug`).
 - A real QR code has not been scanned on the emulator; the scanner screen and its permission flow were checked.
 
@@ -200,7 +201,7 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 | `scripts/` | Deploy, devnet checks, judge-mode setup. |
 | `docs/` | Program write-up, CoinGecko notes, the end-to-end run, screenshots, the privacy policy and the terms of use. |
 | `dapp-store/` | The dApp Store listing: text, icon, banner, screenshots (not published). |
-| `render.yaml` | How the backend is hosted: one free instance (not deployed yet). |
+| `render.yaml` | How the backend is hosted: one free instance on Render. |
 
 Licensed under the [MIT License](LICENSE).
 

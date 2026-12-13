@@ -72,21 +72,27 @@ Switched to Mainnet on the first screen, the report shows a live Jupiter quote n
 
 ![Mainnet](screens/19-mainnet-view-only.png)
 
+## 6. The same, against the public backend
+
+Later on 13 December the backend went live at `https://guarded-api.onrender.com`, and the app's default address became that one. With no backend running on the computer, the same debug build and the same Fake Wallet account did three things again:
+
+- **Report:** TROLL opened with "Passes all of your rules" and CoinGecko's price and chart.
+- **A guarded buy that passes:** 0.1 dSOL for 290.06 mirror TROLL, the price 0.48% from CoinGecko's against a limit of 5%. [Transaction](https://explorer.solana.com/tx/5QC8efLx7Ufn5h2LfjV4ZHYHhtKmDawGNz1X7EuHqHBzLdmAmv14kWittv59Zd8sxhu5FoDRPRrp135xD2dggEDo?cluster=devnet).
+- **A buy the chain rejects:** JitoSOL, shared into the app as an address and sent anyway. `guard_begin` refused it with `MintAuthorityActive (6000)`; only the network fee left the wallet. [Transaction](https://explorer.solana.com/tx/zozPJyxgkqup3nGWhZbPfnEPWrfQGbNf4RkXRL7TjStNfUxpMg6WjnTyLLLdvwGZGAnfTJTergG4zAbc6jpkYmH?cluster=devnet).
+
+Guarded exits, the rug alarm and rule changes were not repeated against the public backend.
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
 - The run used the debug build through the Expo development client. The grey gear button in the screenshots belongs to that client and is not part of the app. The release APK has not been built yet.
-- The backend ran on the same computer as the emulator. It is not deployed yet.
+- For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
 - One attempt failed before sending: the emulator lost DNS for a moment right after returning from the wallet. Nothing had been sent. Sending and confirming now retry, because once the wallet has signed, sending the same bytes again is harmless.
 
 ## Do it again
 
 ```bash
-# terminal 1 and 2
-cd backend && npm run dev
-cd backend && npm run watcher
-# terminal 3
 cd app && npx expo start --dev-client
 ```
 
-Open the app, pick a prepared token, buy, sign in the wallet. To stage a rug for a token the wallet holds: `npm run judge:rug -- --scenario healthy --percent 60`, then `npm run judge:rug -- --scenario healthy --restore`.
+Open the app, pick a prepared token, buy, sign in the wallet. The app uses the public backend; to run your own, see "Run it" in the [README](../README.md). To stage a rug for a token the wallet holds (operator key needed): `npm run judge:rug -- --scenario healthy --percent 60`, then `npm run judge:rug -- --scenario healthy --restore`.

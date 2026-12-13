@@ -26,10 +26,12 @@ npm run android               # builds and installs the development client
 npx expo start --dev-client   # start with --clear after changing styles
 ```
 
-- **Backend address:** `EXPO_PUBLIC_BACKEND_URL`, read in `src/features/core/config.ts`. The default,
-  `http://10.0.2.2:8787`, is an Android emulator's address for the computer it runs on. See `.env.example`.
-  A request waits up to 75 seconds, because a free host that went to sleep needs about a minute for its first
-  answer; after 4 seconds the app shows "Waking the server" over whatever screen is open.
+- **Backend address:** `EXPO_PUBLIC_BACKEND_URL`, read in `src/features/core/config.ts`. The default is the
+  public backend, `https://guarded-api.onrender.com`. For a backend on your own computer, copy `.env.example`
+  to `.env.local`: `http://10.0.2.2:8787` is an Android emulator's address for the computer it runs on.
+  A request waits up to 75 seconds, because a free host that went to sleep needs a while for its first answer
+  (23 seconds when measured; the host says about a minute); after 4 seconds the app shows "Waking the server"
+  over whatever screen is open.
 - **Seeker preview:** an emulator's wallet holds no Seeker Genesis Token and no `.skr` name. Start Metro with
   `EXPO_PUBLIC_SEEKER_PREVIEW=1 npx expo start --dev-client --clear` and a debug build answers those two
   reads from a recorded mainnet mint, so the "Seeker verified" badge, the `.skr` name and the larger alarm
