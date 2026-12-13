@@ -130,3 +130,19 @@ test('holdings add up the trades that passed, and only those', () => {
   ])
   assert.deepEqual(holdingsFrom([outcome({ mirrorMint: 'other', signature: 'x', status: 'failed' })]), [])
 })
+
+test('the rules screen offers presets, and keeps a value saved from elsewhere', async () => {
+  const { optionsFor, RULE_FIELDS, sameRules } = await import('../src/features/guard/util/rule-options')
+  const gap = RULE_FIELDS.find((field) => field.key === 'maxPriceGapPct')!
+  assert.deepEqual(optionsFor(gap, 5), [1, 3, 5, 10])
+  assert.deepEqual(optionsFor(gap, 7.5), [1, 3, 5, 7.5, 10])
+  assert.equal(gap.label(7.5), '7.5%')
+  // Every default is one of the presets, so a new account shows a selected choice everywhere.
+  for (const field of RULE_FIELDS) {
+    assert.ok(field.presets.includes(DEFAULT_RULES[field.key]), field.key)
+    assert.ok(field.label(DEFAULT_RULES[field.key]).length > 0)
+  }
+  assert.equal(RULE_FIELDS.length, Object.keys(DEFAULT_RULES).length)
+  assert.equal(sameRules(DEFAULT_RULES, { ...DEFAULT_RULES }), true)
+  assert.equal(sameRules(DEFAULT_RULES, { ...DEFAULT_RULES, maxTop10Pct: 30 }), false)
+})

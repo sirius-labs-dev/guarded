@@ -12,24 +12,7 @@
 // on-chain, where anyone can look at it in an explorer: the rejection is a fact of the
 // chain, not something this app says. The cost is the network fee.
 
-import {
-  type Address,
-  address,
-  appendTransactionMessageInstructions,
-  compileTransaction,
-  createTransactionMessage,
-  getAddressEncoder,
-  getBase64EncodedWireTransaction,
-  getBase64Encoder,
-  getSignatureFromTransaction,
-  getTransactionCodec,
-  type Instruction,
-  pipe,
-  setTransactionMessageFeePayer,
-  setTransactionMessageLifetimeUsingBlockhash,
-  type Signature,
-} from '@solana/kit'
-import type { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { type Address, address, getAddressEncoder, getBase64Encoder, type Instruction } from '@solana/kit'
 
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { decodeRulesAccount, findRulesAddress, GUARD_PROGRAM } from '@/features/guard/data-access/guard-program'
@@ -43,6 +26,13 @@ import {
   type Side,
 } from '@/features/guard/data-access/judge'
 import { type Rules, rulesFromAccount, rulesToOnChain } from '@/features/guard/data-access/rules'
+import {
+  SendProblem,
+  type SendStage,
+  signSendConfirm,
+  sleep,
+  type WalletSender,
+} from '@/features/guard/data-access/send-transaction'
 import { GUARD_ERROR_NAMES, readInstructionFailure } from '@/features/guard/util/guard-errors'
 import {
   createTokenAccountInstruction,
@@ -58,19 +48,10 @@ import {
 } from '@/features/guard/util/guard-instructions'
 import { paysMore, priceGapPct } from '@/features/guard/util/price-gap'
 
-export type TradeStage = 'preparing' | 'wallet' | 'sending' | 'confirming'
-
-export type TradeProblemKind = 'needs-funds' | 'rules-mismatch' | 'not-ready' | 'expired' | 'other'
+export type TradeStage = SendStage
 
 /** Something that stops a trade before it reaches the chain, with a sentence for the user. */
-export class TradeProblem extends Error {
-  constructor(
-    public kind: TradeProblemKind,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export const TradeProblem = SendProblem
 
 export interface Step {
   /** What this instruction does, in a few words. */
@@ -132,21 +113,6 @@ export interface TradeOutcome {
 
 const MIN_FEE_LAMPORTS = 2_000_000n
 const base64 = getBase64Encoder()
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-async function retry<T>(call: () => Promise<T>, attempts = 5): Promise<T> {
-  let last: unknown
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    try {
-      return await call()
-    } catch (error) {
-      last = error
-      await sleep(500 * (attempt + 1))
-    }
-  }
-  throw last
-}
-
 const tokenAmount = (data: Uint8Array | null) =>
   data && data.length >= 72 ? new DataView(data.buffer, data.byteOffset, data.byteLength).getBigUint64(64, true) : null
 
@@ -296,90 +262,13 @@ export async function prepareTrade(input: {
   }
 }
 
-export async function sendTrade(
-  prepared: PreparedTrade,
-  wallet: {
-    client: SolanaClient
-    signTransactions: ReturnType<typeof useMobileWallet>['signTransactions']
-    onStage?: (stage: TradeStage) => void
-  },
-): Promise<TradeOutcome> {
+export async function sendTrade(prepared: PreparedTrade, wallet: WalletSender): Promise<TradeOutcome> {
   const { client } = wallet
-  const stage = wallet.onStage ?? (() => {})
-
-  const { value: latest } = await retry(() => client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send(), 3)
-  const message = pipe(
-    createTransactionMessage({ version: 0 }),
-    (m) => setTransactionMessageFeePayer(prepared.user, m),
-    (m) => setTransactionMessageLifetimeUsingBlockhash(latest, m),
-    (m) =>
-      appendTransactionMessageInstructions(
-        prepared.steps.map((step) => step.instruction),
-        m,
-      ),
+  const { err, signature } = await signSendConfirm(
+    prepared.user,
+    prepared.steps.map((step) => step.instruction),
+    wallet,
   )
-  const transaction = compileTransaction(message)
-
-  stage('wallet')
-  const signedByWallet = await wallet.signTransactions(transaction)
-  const codec = getTransactionCodec()
-  const signed = codec.decode(codec.encode(signedByWallet))
-  const signature = getSignatureFromTransaction(signed)
-  const wire = getBase64EncodedWireTransaction(signed)
-
-  // From here on the wallet has signed. A network hiccup must not lose the transaction:
-  // sending the same signed bytes again is harmless, so every call is retried.
-  stage('sending')
-  const submit = () =>
-    client.rpc
-      .sendTransaction(wire, {
-        encoding: 'base64',
-        maxRetries: 3n,
-        preflightCommitment: 'confirmed',
-        skipPreflight: true,
-      })
-      .send()
-  try {
-    await retry(submit)
-  } catch (error) {
-    throw new TradeProblem(
-      'other',
-      `The wallet signed, but devnet could not be reached, so nothing was sent or traded. (${error instanceof Error ? error.message : String(error)})`,
-    )
-  }
-
-  stage('confirming')
-  let err: unknown = null
-  let confirmed = false
-  let expired = false
-  for (let attempt = 0; attempt < 75 && !confirmed && !expired; attempt++) {
-    await sleep(attempt < 5 ? 800 : 1200)
-    try {
-      const status = (await client.rpc.getSignatureStatuses([signature as Signature]).send()).value[0]
-      if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) {
-        confirmed = true
-        err = status.err
-      } else if (attempt % 5 === 4) {
-        const height = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
-        if (height > latest.lastValidBlockHeight) {
-          expired = true
-        } else {
-          // The public devnet RPC sometimes drops a transaction.
-          await submit().catch(() => undefined)
-        }
-      }
-    } catch {
-      // Not reachable right now: keep asking.
-    }
-  }
-  if (!confirmed) {
-    throw new TradeProblem(
-      'expired',
-      expired
-        ? 'Devnet never took the transaction and it has expired. Nothing was traded. Try again.'
-        : `Devnet could not be asked what happened to the transaction. It may still have landed: look up ${signature.slice(0, 8)}… in your wallet's history before trying again.`,
-    )
-  }
 
   // What actually moved, and the fee, from the transaction itself.
   let feeLamports: number | null = null
@@ -387,7 +276,7 @@ export async function sendTrade(
   const outMint = prepared.side === 'buy' ? prepared.scenario.mirrorMint : prepared.registry.quote.mint
   for (let attempt = 0; attempt < 6; attempt++) {
     const result = await client.rpc
-      .getTransaction(signature as Signature, {
+      .getTransaction(signature, {
         commitment: 'confirmed',
         encoding: 'json',
         maxSupportedTransactionVersion: 0,
