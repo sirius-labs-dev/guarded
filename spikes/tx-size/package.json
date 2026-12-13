@@ -1,0 +1,1 @@
+{"name":"guarded-spike-tx-size","private":true,"type":"module","scripts":{"start":"node measure.mjs"},"dependencies":{"@solana/web3.js":"^1.99.0","bs58":"^6.0.0"}}

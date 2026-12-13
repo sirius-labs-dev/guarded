@@ -1,0 +1,30 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.keypair.json
+*-keypair.json
+coingecko-key*
+.DS_Store
+.expo/
+android/app/build/
+android/.gradle/
+*.apk
+*.aab
+target/
+.anchor/
+test-ledger/
+
+# keys and secrets (never commit)
+id.json
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+.localnet/
+
+# build output
+dist/
+*.so
+*.tsbuildinfo
