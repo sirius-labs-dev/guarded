@@ -29,12 +29,12 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from '@solana/web3.js';
-import { createHash } from 'crypto';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { Clock, FailedTransactionMetadata, LiteSVM } from 'litesvm';
 import { homedir } from 'os';
 import { join } from 'path';
 
+import { encodeAttestation, priceFraction } from '../lib/attestation';
 import type { Guard } from '../target/types/guard';
 
 const MAINNET_RPC = process.env.MAINNET_RPC || 'https://api.mainnet-beta.solana.com';
@@ -241,13 +241,6 @@ async function coingeckoTop10Bps(mint: string): Promise<number> {
   }
 }
 
-/** Price as the fraction the attestation carries: `num` lamports buy `den` token units. */
-function priceFraction(priceSol: number, decimals: number): { num: bigint; den: bigint } {
-  let scale = 0;
-  while (priceSol * 1e9 * 10 ** scale < 1e12 && decimals + scale < 18) scale++;
-  return { num: BigInt(Math.round(priceSol * 1e9 * 10 ** scale)), den: 10n ** BigInt(decimals + scale) };
-}
-
 // ---------------------------------------------------------------- one token, prepared
 
 type Case = {
@@ -361,15 +354,15 @@ function tableFor(c: Case, route: Route): AddressLookupTableAccount[] {
 
 function attestation(c: Case, f: { expirySlot: number; priceSkew?: number }): Buffer {
   const { num, den } = priceFraction(c.cg.priceSol * (f.priceSkew ?? 1), c.mintInfo.decimals);
-  const b = Buffer.alloc(80);
-  c.mint.toBuffer().copy(b, 0);
-  b.writeBigUInt64LE(BigInt(f.expirySlot), 32);
-  b.writeBigUInt64LE(num, 40);
-  b.writeBigUInt64LE(den, 48);
-  b.writeUInt16LE(c.top10Bps, 56);
-  b.writeUInt32LE(c.cg.createdAt, 58);
-  createHash('sha256').update(c.cg.raw).digest().copy(b, 64, 0, 16);
-  return b;
+  return encodeAttestation({
+    mint: c.mint,
+    expirySlot: f.expirySlot,
+    priceNum: num,
+    priceDen: den,
+    top10Bps: c.top10Bps,
+    poolCreatedAt: c.cg.createdAt,
+    rawJson: c.cg.raw,
+  });
 }
 
 const currentSlot = () => Number(svm.getClock().slot);

@@ -5,6 +5,11 @@ package_manager = "npm"
 resolution = true
 skip-lint = false
 
+# Anchor only manages the guard program. The demo swap leg is a plain (non-Anchor)
+# program: it is built by `npm run program:build` and loaded into the test validator below.
+[workspace]
+members = ["programs/guard"]
+
 [programs.localnet]
 guard = "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ"
 
@@ -21,3 +26,7 @@ test = "npx mocha -r tsx/cjs --extension ts -t 600000 'tests/**/*.test.ts'"
 
 [test]
 startup_wait = 10000
+
+[[test.genesis]]
+address = "4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs"
+program = "target/deploy/demo_swap.so"

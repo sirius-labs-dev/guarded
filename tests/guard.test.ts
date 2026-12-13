@@ -39,9 +39,9 @@ import {
   sendAndConfirmTransaction,
 } from '@solana/web3.js';
 import { assert } from 'chai';
-import { createHash } from 'crypto';
 import { mkdirSync, writeFileSync } from 'fs';
 
+import { encodeAttestation } from '../lib/attestation';
 import type { Guard } from '../target/types/guard';
 
 const provider = anchor.AnchorProvider.env();
@@ -194,19 +194,18 @@ type AttestationFields = {
   poolCreatedAt?: number;
 };
 
-/** The 80-byte message. Layout is documented in programs/guard/src/attestation.rs. */
+/** The 80-byte message, with this file's defaults for everything a test does not set. */
 function buildAttestation(f: AttestationFields): Buffer {
-  const b = Buffer.alloc(80);
-  f.mint.toBuffer().copy(b, 0);
-  b.writeBigUInt64LE(BigInt(f.expirySlot), 32);
-  b.writeBigUInt64LE(f.priceNum ?? PRICE_NUM, 40);
-  b.writeBigUInt64LE(f.priceDen ?? PRICE_DEN, 48);
-  b.writeUInt16LE(f.top10Bps ?? 2_500, 56);
-  b.writeUInt32LE(f.poolCreatedAt ?? Math.floor(Date.now() / 1000) - 30 * DAY, 58);
-  b.writeUInt8(40, 62); // sell share of recent trades, percent
-  b.writeUInt8(72, 63); // GeckoTerminal score
-  createHash('sha256').update('raw CoinGecko JSON would go here').digest().copy(b, 64, 0, 16);
-  return b;
+  return encodeAttestation({
+    priceNum: PRICE_NUM,
+    priceDen: PRICE_DEN,
+    top10Bps: 2_500,
+    poolCreatedAt: Math.floor(Date.now() / 1000) - 30 * DAY,
+    sellSharePct: 40,
+    gtScore: 72,
+    rawJson: 'raw CoinGecko JSON would go here',
+    ...f,
+  });
 }
 
 type BuyOptions = {

@@ -4,7 +4,7 @@
   "description": "Guarded: on-chain guard program (Anchor) and its localnet tests. The mobile app lives in app/.",
   "scripts": {
     "localnet:wallet": "mkdir -p .localnet && ([ -f .localnet/wallet.json ] || solana-keygen new --no-bip39-passphrase --silent -o .localnet/wallet.json)",
-    "program:build": "anchor build --no-idl -- --tools-version v1.52 && mkdir -p target/idl target/types && anchor idl build -o target/idl/guard.json -t target/types/guard.ts",
+    "program:build": "anchor build --no-idl -- --tools-version v1.52 && cargo build-sbf --manifest-path programs/demo-swap/Cargo.toml --tools-version v1.52 && mkdir -p target/idl target/types && anchor idl build -p guard -o target/idl/guard.json -t target/types/guard.ts",
     "program:test": "npm run localnet:wallet && npm run program:build && anchor test --skip-build",
     "fork:test": "tsx scripts/jupiter-fork.ts"
   },
