@@ -34,6 +34,10 @@ export const config = {
   /** How long an attestation stays valid, in slots (about 0.4 s each). */
   attestationTtlSlots: () => Number(env('ATTESTATION_TTL_SLOTS') ?? 150),
   storePath: () => env('WATCH_STORE_FILE') ?? '.data/store.json',
+  /** Jupiter's quote API, used for the price a swap would get. */
+  jupiterBase: () => env('JUPITER_API_URL') ?? 'https://lite-api.jup.ag/swap/v1',
+  /** Judge mode (devnet): the key that mints the demo tokens and pays the faucet. */
+  judgeOperatorSecret: () => env('JUDGE_OPERATOR_SECRET'),
 };
 
 export function coingeckoKey(): string {
@@ -47,7 +51,7 @@ export function coingeckoKey(): string {
 const PKCS8_ED25519 = Buffer.from('302e020100300506032b657004220420', 'hex');
 
 /** Accepts a Solana keypair file's content (JSON array), base58 or hex; 64 or 32 bytes. */
-function parseSecret(text: string): Uint8Array {
+export function parseSecret(text: string): Uint8Array {
   let bytes: Uint8Array;
   if (text.startsWith('[')) bytes = Uint8Array.from(JSON.parse(text));
   else if (/^[0-9a-fA-F]{64}$|^[0-9a-fA-F]{128}$/.test(text)) bytes = Buffer.from(text, 'hex');

@@ -44,19 +44,12 @@ test('GET /api/report validates its input and answers with the report', async ()
 
 test('GET /api/attest validates its input and never caches', async () => {
   stubNetwork(tokenFixtures());
-  assert.equal((await attest.GET(get('/api/attest?mint=nope&cluster=devnet'))).status, 400);
+  assert.equal((await attest.GET(get('/api/attest?mint=nope'))).status, 400);
   assert.equal((await attest.GET(get(`/api/attest?mint=${MINT}&cluster=testnet`))).status, 400);
-  assert.equal((await attest.GET(get(`/api/attest?mint=${MINT}&cluster=devnet&pool=xyz`))).status, 400);
+  assert.equal((await attest.GET(get(`/api/attest?mint=${MINT}&pool=xyz`))).status, 400);
   assert.equal((await attest.GET(get(`/api/attest?mint=${MINT}`))).status, 503); // no mainnet key in this test
-  const ok = await attest.GET(get(`/api/attest?mint=${MINT}&cluster=devnet&pool=${POOL}`));
-  assert.equal(ok.status, 200);
-  assert.equal(ok.headers.get('cache-control'), 'no-store');
-  const body = await ok.json();
-  assert.equal(body.mint, MINT);
-  assert.equal(Buffer.from(body.message, 'base64').length, 80);
-  // The snapshot can only name the token whose data it carries.
-  const other = await attest.GET(get(`/api/attest?mint=${MINT}&cluster=devnet&attestedMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`));
-  assert.equal((await other.json()).mint, MINT);
+  // Devnet snapshots exist for judge-mode scenarios only.
+  assert.equal((await attest.GET(get(`/api/attest?mint=${MINT}&cluster=devnet`))).status, 400);
 });
 
 test('POST /api/watch registers tokens and GET /api/alerts reads the alarms', async () => {

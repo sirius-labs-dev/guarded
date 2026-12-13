@@ -9,7 +9,9 @@
     "fork:test": "tsx scripts/jupiter-fork.ts",
     "program:build:v3": "mkdir -p target/deploy-v3 && (cp -n target/deploy/*-keypair.json target/deploy-v3/ 2>/dev/null || true) && for p in guard demo-swap; do ${CARGO_BUILD_SBF:-cargo-build-sbf} --manifest-path programs/$p/Cargo.toml --arch v3 --tools-version ${SBF_TOOLS_VERSION:-v1.58} --sbf-out-dir target/deploy-v3 || exit 1; done",
     "devnet:deploy": "tsx scripts/deploy-program.ts",
-    "devnet:smoke": "tsx scripts/devnet-smoke.ts"
+    "devnet:smoke": "tsx scripts/devnet-smoke.ts",
+    "judge:setup": "tsx scripts/judge-setup.ts",
+    "judge:check": "tsx scripts/judge-check.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",

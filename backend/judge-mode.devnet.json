@@ -1,0 +1,91 @@
+{
+  "cluster": "devnet",
+  "createdAt": "2026-12-13T03:14:08.712Z",
+  "guardProgram": "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ",
+  "demoSwapProgram": "4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs",
+  "operator": "4Dox6MoGd5SqK5b1r2mMoyUWgYN5YLX98wKeXRJWRi61",
+  "quote": {
+    "mint": "65ywhVZbipynCNMABTdU8KybwNn2UugpacMKyjHeybi4",
+    "symbol": "dSOL",
+    "name": "Demo SOL",
+    "decimals": 9
+  },
+  "faucet": {
+    "sol": 0.05,
+    "quote": 10
+  },
+  "scenarios": [
+    {
+      "id": "healthy",
+      "title": "Healthy token",
+      "summary": "Passes every rule, so the buy goes through.",
+      "expect": "pass",
+      "expectedError": null,
+      "realMint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+      "symbol": "TROLL",
+      "name": "TROLL",
+      "decimals": 6,
+      "mirrorMint": "5bsygjrQNvFPvQgx9TNCVBUwsF3WsNk9xeip4UiDW1Pm",
+      "mirrorTokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "pool": "GxKmL91AtVgLcagXcjoV33dFvcHoiEZta5AJca4uYRTV",
+      "poolBaseVault": "3T3Dyv7KpfgLDLKA7p5D3zfe2pjLYBPUFXRDFj7p5nkf",
+      "poolQuoteVault": "598AUSMBZNRhSRRjrsAGpUXt3TwnUB2dLRQFwyuoChLY",
+      "mirrorMintAuthorityLive": false,
+      "priceSkewBps": 0
+    },
+    {
+      "id": "mint-authority",
+      "title": "Mint authority is live",
+      "summary": "More of this token can be created at any time. The guard reads the mint on-chain and stops the buy.",
+      "expect": "reject",
+      "expectedError": "MintAuthorityActive",
+      "realMint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "symbol": "JitoSOL",
+      "name": "Jito Staked SOL",
+      "decimals": 9,
+      "mirrorMint": "5FvJrwBYxaLRGNVSpJkX7VegG9Ha6rN9w1CaSU8eBq2k",
+      "mirrorTokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "pool": "FjfzJkrT2YBxWHqQrG4chratuqJshpBJZou3UNae6jhk",
+      "poolBaseVault": "8RhNW6soUkRbsUcLwb4NitqwvgkpXBzNf75pcuavQ6bs",
+      "poolQuoteVault": "GFkXVv5vj7TRs6EeoAdCjcL3SLWNxXnHu3xm9XXakBsh",
+      "mirrorMintAuthorityLive": true,
+      "priceSkewBps": 0
+    },
+    {
+      "id": "top-holders",
+      "title": "Ten wallets hold most of it",
+      "summary": "CoinGecko reports what the ten largest holders own. It is above the limit, so the guard stops the buy.",
+      "expect": "reject",
+      "expectedError": "HolderConcentrationTooHigh",
+      "realMint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "symbol": "ACT",
+      "name": "Act I : The AI Prophecy",
+      "decimals": 6,
+      "mirrorMint": "F2Sv2h5Ezx1raUy4VvvtDz6P8MmzaJhefEeLa248xd9y",
+      "mirrorTokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "pool": "TAc5GS4KapBJbyYjMGQpbjmPMEaEF6BBzbbXAroV6xZ",
+      "poolBaseVault": "DeZvPhDmBzsCSe8taHARpcBCeusHQ7aRfCR3W5TGUWnk",
+      "poolQuoteVault": "2dKFC7o65xXUvKFz6A46zAZJSg7iW3389xEuxdodQ5Lb",
+      "mirrorMintAuthorityLive": false,
+      "priceSkewBps": 0
+    },
+    {
+      "id": "price-gap",
+      "title": "Pool fills 30% worse than the market",
+      "summary": "The token is fine, but this demo pool gives 30% less than CoinGecko's price. The guard measures what arrived and reverts.",
+      "expect": "reject",
+      "expectedError": "PriceGapTooWide",
+      "realMint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "symbol": "CATE",
+      "name": "Catecoin",
+      "decimals": 6,
+      "mirrorMint": "GifE7Sf2mLAzDAomfB7L7P4YfNTJWpJn631GhUVU557Y",
+      "mirrorTokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "pool": "5v3efYsVZaYvr99e5CzHPnp4i5HkdQBH8mPFoeZovijU",
+      "poolBaseVault": "CyU2AwMQjZr2aMiEt8HV5sTbJ5pApBiGto1Vzuw3oaB",
+      "poolQuoteVault": "EUh7wuntKQqPPiFJxcLbdFmB9H4uksAQh9B5FdTziFzh",
+      "mirrorMintAuthorityLive": false,
+      "priceSkewBps": 3000
+    }
+  ]
+}

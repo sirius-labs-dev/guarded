@@ -16,7 +16,11 @@ The CoinGecko API key lives only here. The app never holds it and it is not in t
 |---|---|
 | `GET /api/health` | Whether a CoinGecko key is configured, and the attestor's public key for each cluster. |
 | `GET /api/report?mint=<token or pool>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each; the price with 24 hourly closes for a chart; the pool and the holders; and `facts`, the figures the app compares with the user's rules. A pool address is accepted too and resolves to the token that pool trades. Cached for 15 seconds. |
-| `GET /api/attest?mint=<token>&cluster=devnet\|mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |
+| `GET /api/attest?mint=<token>&cluster=mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |
+| `GET /api/attest?cluster=devnet&scenario=<id>` | Judge mode: the snapshot for a scenario. It carries the real token's CoinGecko figures and names the token's devnet mirror, taken from the registry and never from the request. |
+| `GET /api/quote?mint=<token>&amount=<units in>&side=buy\|sell` | What the swap would get on the real token's mainnet market: Jupiter's live quote for a direct route, or CoinGecko's pool price when Jupiter cannot quote. With `scenario=<id>` instead of `mint`, the quote for that judge-mode scenario. |
+| `GET /api/scenarios` | Judge mode: the devnet mirror tokens, demo pools, demo quote token and the devnet attestor key. Public addresses only. |
+| `POST /api/faucet` | Judge mode, body `{ address }`: devnet SOL for fees (once per wallet) and demo quote tokens. |
 | `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. |
 | `DELETE /api/watch?id=<id>` | Forgets the installation. |
 | `GET /api/alerts?id=<id>[&since=<ms>]` | The alarms raised for this installation. |
@@ -34,6 +38,27 @@ Every check in the report names the CoinGecko endpoint its figure came from and 
 Missing data is reported as `unknown`, never as safe.
 
 The report also reads the token's mint account from a Solana RPC (`getAccountInfo`, mainnet, read-only) and applies the guard program's own rules to it (`src/mint.ts` mirrors `programs/guard/src/token.rs`): whether a mint or freeze authority is live, and whether a Token-2022 extension could block, tax or seize tokens (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, frozen by default). When the mint cannot be read, those checks say `unknown`.
+
+## Judge mode (devnet)
+
+CoinGecko has data for mainnet tokens only, and Jupiter's pools do not exist on devnet. So that a judge can still watch the guard program accept and reject real transactions with test funds, each scenario pairs a **real mainnet token** with a **devnet mirror** of it:
+
+- The report and the signed snapshot are made from the real token's live CoinGecko data.
+- The buy runs on devnet against the mirror: a mint with the real token's decimals and a demo pool (`programs/demo-swap`) that fills at the live quote for the real token.
+- The guard program is the same one in both cases, and it reads the mirror's mint and the demo pool's vaults on-chain exactly as it would read a real token's.
+
+The scenarios (`judge-mode.devnet.json`, created by `npm run judge:setup` in the repository root):
+
+| Scenario | Real token | What happens on devnet |
+|---|---|---|
+| `healthy` | TROLL | The buy passes. |
+| `mint-authority` | JitoSOL | The mirror's mint authority is live, as the real token's is: `guard_begin` rejects with `MintAuthorityActive`. |
+| `top-holders` | ACT | CoinGecko reports that ten wallets hold about 80%: `guard_begin` rejects with `HolderConcentrationTooHigh`. |
+| `price-gap` | CATE | The token is fine, but this demo pool fills 30% worse than the live quote: `guard_end` measures what arrived and rejects with `PriceGapTooWide`. |
+
+The demo pools' quote token is **dSOL**, a mintable stand-in for SOL with no value, because real devnet SOL is too scarce to fill pools with. The faucet sends 0.05 devnet SOL for fees once per wallet and 10 dSOL, and tops the dSOL up when a wallet runs low. "Once per wallet" is read from the chain (a wallet that already holds a dSOL account has claimed), so it needs no database; limits per caller and per hour are held in memory.
+
+`npm run judge:check` (repository root, backend running) plays a judge with a throwaway wallet: faucet, rules account, all four scenarios and a guarded exit, on devnet. Result on 13 Dec 2026: every scenario behaved as listed above.
 
 ## How the CoinGecko API is used
 
@@ -94,7 +119,7 @@ npm install
 cp .env.example .env.local   # then fill in the key and an attestor key
 npm run dev                  # the API on http://localhost:8787
 npm run watcher              # the rug alarm, in a second terminal
-npm test                     # 32 tests, no network needed
+npm test                     # 40 tests, no network needed
 ```
 
 An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.

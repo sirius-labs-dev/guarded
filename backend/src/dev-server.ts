@@ -13,6 +13,9 @@ const routes: Record<string, () => Promise<Module>> = {
   '/api/attest': () => import('../api/attest.js'),
   '/api/watch': () => import('../api/watch.js'),
   '/api/alerts': () => import('../api/alerts.js'),
+  '/api/scenarios': () => import('../api/scenarios.js'),
+  '/api/quote': () => import('../api/quote.js'),
+  '/api/faucet': () => import('../api/faucet.js'),
 };
 
 const port = Number(process.env.PORT ?? 8787);

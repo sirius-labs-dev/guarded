@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 
-const SECRETS = ['COINGECKO_API_KEY', 'ATTESTOR_SECRET_MAINNET', 'ATTESTOR_SECRET_DEVNET'];
+const SECRETS = ['COINGECKO_API_KEY', 'ATTESTOR_SECRET_MAINNET', 'ATTESTOR_SECRET_DEVNET', 'JUDGE_OPERATOR_SECRET'];
 const expand = (path: string) => (path.startsWith('~') ? homedir() + path.slice(1) : path);
 
 export function loadLocalEnv(file = '.env.local') {

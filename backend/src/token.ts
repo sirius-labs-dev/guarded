@@ -58,6 +58,15 @@ export async function loadToken(mint: string, pool?: string): Promise<TokenData>
   return { mint, info, pool: detail, poolAddress, side, resolvedFromPool: false };
 }
 
+/** The token's price in SOL in its pool, and the token's decimals; null when CoinGecko has no usable figure. */
+export function poolPrice(data: TokenData): { priceSol: number; decimals: number } | null {
+  if (!data.pool || !data.side) return null;
+  const pool = data.pool.json.data.attributes;
+  const priceSol = Number(data.side === 'base' ? pool.base_token_price_native_currency : pool.quote_token_price_native_currency);
+  const decimals = Number(data.info.json.data.attributes.decimals);
+  return priceSol > 0 && Number.isInteger(decimals) ? { priceSol, decimals } : null;
+}
+
 /**
  * Like loadToken, for an address that came from a person: links shared from DEX sites
  * often carry the pool's address instead of the token's. When CoinGecko does not know

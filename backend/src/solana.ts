@@ -2,7 +2,8 @@
 
 import { config, HttpError, type Cluster } from './config.js';
 
-async function rpc(cluster: Cluster, method: string, params: unknown[]): Promise<any> {
+/** One JSON-RPC call. Throws an HttpError when the RPC does not answer or reports an error. */
+export async function rpc(cluster: Cluster, method: string, params: unknown[]): Promise<any> {
   let response: Response;
   try {
     response = await fetch(config.rpcUrl(cluster), {
@@ -15,7 +16,10 @@ async function rpc(cluster: Cluster, method: string, params: unknown[]): Promise
     throw new HttpError(504, `the Solana ${cluster} RPC did not answer in time`);
   }
   const body: any = await response.json().catch(() => null);
-  if (!response.ok || !body || body.error) throw new HttpError(502, `the Solana ${cluster} RPC failed (${method})`);
+  if (!response.ok || !body || body.error) {
+    const detail = typeof body?.error?.message === 'string' ? `: ${body.error.message.slice(0, 200)}` : '';
+    throw new HttpError(502, `the Solana ${cluster} RPC failed (${method})${detail}`);
+  }
   return body.result;
 }
 

@@ -13,7 +13,7 @@ import { encodeAttestation, priceFraction, rawHash } from './attestation.js';
 import { decodeBase58 } from './base58.js';
 import { ATTRIBUTION, attestor, config, HttpError, type Cluster } from './config.js';
 import { getSlot } from './solana.js';
-import { loadToken } from './token.js';
+import { loadToken, poolPrice } from './token.js';
 
 export type AttestRequest = {
   /** The token whose CoinGecko data is attested. */
@@ -37,9 +37,9 @@ export async function attest(request: AttestRequest) {
   const token = data.info.json.data.attributes;
   const pool = data.pool.json.data.attributes;
 
-  const priceSol = Number(data.side === 'base' ? pool.base_token_price_native_currency : pool.quote_token_price_native_currency);
-  const decimals = Number(token.decimals);
-  if (!(priceSol > 0) || !Number.isInteger(decimals)) throw new HttpError(502, 'CoinGecko has no usable price for this pool');
+  const quoted = poolPrice(data);
+  if (!quoted) throw new HttpError(502, 'CoinGecko has no usable price for this pool');
+  const { priceSol, decimals } = quoted;
   const price = priceFraction(priceSol, decimals);
   if (price.num <= 0n) throw new HttpError(502, 'the price is too small to attest');
 
@@ -86,6 +86,8 @@ export async function attest(request: AttestRequest) {
     /** The 80-byte snapshot and its Ed25519 signature, base64. */
     message: message.toString('base64'),
     signature: signature.toString('base64'),
+    /** The token's decimals, so that amounts in the snapshot's price can be shown. */
+    decimals,
     fields: {
       slot,
       expirySlot,
