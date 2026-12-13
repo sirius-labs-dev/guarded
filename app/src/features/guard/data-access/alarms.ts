@@ -8,6 +8,7 @@ import { computed } from 'nanostores'
 import { persistentAtom } from '@/features/core/data-access/storage'
 import { backendFetch } from '@/features/guard/data-access/backend'
 import { type AlarmAlert, mergeAlerts, type WatchedToken, type WatchRequest } from '@/features/guard/util/watches'
+import { hasFreeAlarmSlot } from '@/features/wallet/util/seeker'
 
 const $installId = persistentAtom<string>('install-id', '')
 const $watched = persistentAtom<WatchedToken[]>('watched-tokens', [])
@@ -42,10 +43,17 @@ export function isWatched(mint: string) {
   return $watched.get().some((token) => token.mint === mint)
 }
 
-export function watchToken(token: Omit<WatchedToken, 'addedAt'>) {
-  $watched.set(
-    [{ ...token, addedAt: Date.now() }, ...$watched.get().filter((item) => item.mint !== token.mint)].slice(0, 40),
-  )
+/**
+ * Adds a token to the rug alarm. `alarmSlots` is how many this installation may watch
+ * (more for a Seeker Genesis Token holder); a full list takes no more and returns false.
+ */
+export function watchToken(token: Omit<WatchedToken, 'addedAt'>, alarmSlots: number): boolean {
+  const others = $watched.get().filter((item) => item.mint !== token.mint)
+  if (!hasFreeAlarmSlot(others.length, alarmSlots)) {
+    return false
+  }
+  $watched.set([{ ...token, addedAt: Date.now() }, ...others])
+  return true
 }
 
 export function unwatchToken(mint: string) {

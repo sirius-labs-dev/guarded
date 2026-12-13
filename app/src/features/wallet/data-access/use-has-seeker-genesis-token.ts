@@ -2,12 +2,16 @@ import { hasSeekerGenesisToken } from '@solana-mobile/skr-genesis-token'
 import type { Address } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 
-import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
+import { seekerRpc } from '@/features/wallet/data-access/mainnet-rpc'
 
-export function useHasSeekerGenesisToken(address: Address) {
+/** Whether the wallet holds a Seeker Genesis Token on mainnet. A read; nothing is signed. */
+export function useHasSeekerGenesisToken(address: Address | undefined) {
   return useQuery({
-    queryFn: () => hasSeekerGenesisToken(mainnetRpc, address),
+    enabled: !!address,
+    queryFn: () => hasSeekerGenesisToken(seekerRpc(address!), address!),
     queryKey: ['has-seeker-genesis-token', address],
+    // The public mainnet RPC turns requests away now and then.
+    retry: 2,
     staleTime: 60 * 60 * 1000,
   })
 }

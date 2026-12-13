@@ -9,9 +9,9 @@ template (`npx solana-mobile@latest create`, `expo-kit-wallet`), with [@solana/k
 | Tab | What it does |
 |---|---|
 | **Guard** | Paste, scan or share a token address; the risk report; guarded buy and guarded exit; the result, with the chain's verdict and an explorer link. |
-| **Alarms** | The tokens being watched and the rug alarms raised for them, each with a guarded exit. |
+| **Alarms** | The tokens being watched and the rug alarms raised for them, each with a guarded exit. Ten alarm slots, 25 for a wallet with a Seeker Genesis Token. |
 | **Rules** | Your limits as they stand in your rules account on-chain; changing them is a transaction your wallet signs. |
-| **Wallet** | From the template: connect, balance, activity, the `.skr` name and the Seeker Genesis Token badge. |
+| **Wallet** | From the template: connect, balance, activity. The wallet's `.skr` name in place of its address, and a "Seeker verified" badge when it holds a Seeker Genesis Token (both read on mainnet, nothing signed). |
 | **Settings** | From the template: cluster and appearance. |
 
 Feature code is in `src/features/guard`; routes are in `src/app`.
@@ -30,6 +30,11 @@ npx expo start --dev-client   # start with --clear after changing styles
   `http://10.0.2.2:8787`, is an Android emulator's address for the computer it runs on. See `.env.example`.
   A request waits up to 75 seconds, because a free host that went to sleep needs about a minute for its first
   answer; after 4 seconds the app shows "Waking the server" over whatever screen is open.
+- **Seeker preview:** an emulator's wallet holds no Seeker Genesis Token and no `.skr` name. Start Metro with
+  `EXPO_PUBLIC_SEEKER_PREVIEW=1 npx expo start --dev-client --clear` and a debug build answers those two
+  reads from a recorded mainnet mint, so the "Seeker verified" badge, the `.skr` name and the larger alarm
+  allowance can be seen. Debug builds only; the Wallet tab says when it is on. See
+  `src/features/wallet/data-access/mainnet-rpc.ts`.
 - **Wallet:** any Mobile Wallet Adapter wallet on devnet. On an emulator:
   `npx solana-mobile@latest device install fakewallet`.
 - **Share target:** in another app, Share → Guarded. From a computer:
@@ -51,7 +56,7 @@ the guard rejects still lands on-chain, reads the program's error code from the 
 ## Checks
 
 ```bash
-npm test                              # 18 tests: rules, instruction bytes, trade outcomes, alarms
+npm test                              # 26 tests: rules, instruction bytes, trade outcomes, alarms, Seeker
 npx tsc --noEmit
 npx eslint src tests --max-warnings 0
 ```
@@ -64,3 +69,6 @@ The instruction encoders are tested byte for byte against fixtures made with the
 - The development client is used for now; the release APK is not built yet.
 - The Android package id is still the template's default and will change before the release.
 - `.skr` and Seeker Genesis Token lookups read mainnet through the public RPC, whichever cluster is selected.
+  They use the connected wallet's public address only; nothing is signed. That RPC turns requests away now
+  and then: the app retries twice, and without an answer shows no badge.
+- The icons in `assets/images/` are drawn by `../dapp-store/make-assets.py`.

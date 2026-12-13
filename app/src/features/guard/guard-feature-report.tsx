@@ -24,6 +24,8 @@ import { GuardUiVerdictBanner } from '@/features/guard/ui/guard-ui-verdict-banne
 import { evaluateRules } from '@/features/guard/util/evaluate-rules'
 import { formatSmall, formatSol, formatUsd, shortAddress } from '@/features/guard/util/format'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useSeeker } from '@/features/wallet/data-access/use-seeker'
+import { ALARM_SLOTS, hasFreeAlarmSlot } from '@/features/wallet/util/seeker'
 
 /** The risk report: the answer first, then each rule with its reason, then the data behind it. */
 export function GuardFeatureReport({ address }: { address: string }) {
@@ -238,25 +240,41 @@ const DOT: Record<CheckStatus, string> = { danger: '#DC2626', ok: '#059669', unk
 /** Adds the token to the rug alarm, or takes it off. */
 function WatchToggle({ report }: { report: Report }) {
   const { tintColor } = useTheme()
-  const watching = useWatched().some((token) => token.mint === report.mint)
+  const watched = useWatched()
+  const { alarmSlots, verified } = useSeeker()
+  const watching = watched.some((token) => token.mint === report.mint)
   if (!report.guardable) {
     return null
   }
+  const full = !watching && !hasFreeAlarmSlot(watched.length, alarmSlots)
   return (
-    <Button
-      onPress={() => {
-        if (watching) {
-          unwatchToken(report.mint)
-        } else {
-          watchToken({ imageUrl: report.imageUrl, mint: report.mint, name: report.name, symbol: report.symbol })
-          void askForNotifications()
-        }
-      }}
-      variant="outline"
-    >
-      <Ionicons color={tintColor} name={watching ? 'notifications' : 'notifications-outline'} size={18} />
-      <Button.Label>{watching ? 'Alarm is on · tap to stop' : 'Alarm me if this rugs'}</Button.Label>
-    </Button>
+    <View className="gap-2">
+      <Button
+        isDisabled={full}
+        onPress={() => {
+          if (watching) {
+            unwatchToken(report.mint)
+          } else if (
+            watchToken(
+              { imageUrl: report.imageUrl, mint: report.mint, name: report.name, symbol: report.symbol },
+              alarmSlots,
+            )
+          ) {
+            void askForNotifications()
+          }
+        }}
+        variant="outline"
+      >
+        <Ionicons color={tintColor} name={watching ? 'notifications' : 'notifications-outline'} size={18} />
+        <Button.Label>{watching ? 'Alarm is on · tap to stop' : 'Alarm me if this rugs'}</Button.Label>
+      </Button>
+      {full ? (
+        <Text className="text-sm leading-5 text-neutral-600 dark:text-neutral-300">
+          {`All ${alarmSlots} alarm slots are in use. Stop watching a token in Alarms to free one.`}
+          {verified ? '' : ` A wallet with a Seeker Genesis Token gets ${ALARM_SLOTS.seeker}.`}
+        </Text>
+      ) : null}
+    </View>
   )
 }
 

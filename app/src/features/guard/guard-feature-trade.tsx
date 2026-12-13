@@ -31,6 +31,7 @@ import { findTokenAccount } from '@/features/guard/util/guard-instructions'
 import { priceGapFromPrices } from '@/features/guard/util/price-gap'
 import { resultHref } from '@/features/guard/util/routes'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useSeeker } from '@/features/wallet/data-access/use-seeker'
 
 const SPEND_CHOICES = ['0.05', '0.1', '0.5']
 const MIN_FEE_LAMPORTS = 2_000_000n
@@ -80,6 +81,7 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
   const registry = isReady(scenarios.data) ? scenarios.data : undefined
   const scenario = registry?.scenarios.find((item) => item.realMint === mint)
   const user = account?.address
+  const seeker = useSeeker()
   const funds = useJudgeFunds(user, registry)
 
   const [spend, setSpend] = useState('0.1')
@@ -378,7 +380,9 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
         {user ? (
           <View className="flex-row items-center justify-between gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-900">
             <View className="flex-1">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-white">{`Wallet ${shortAddress(user)}`}</Text>
+              <Text className="text-sm font-semibold text-neutral-900 dark:text-white">
+                {seeker.domain ? `${seeker.domain} · ${shortAddress(user)}` : `Wallet ${shortAddress(user)}`}
+              </Text>
               <Text className="text-sm text-neutral-600 dark:text-neutral-300">
                 {funds.data
                   ? `${formatUnits(funds.data.lamports, 9)} devnet SOL · ${formatUnits(funds.data.quoteUnits ?? 0n, quoteDecimals)} ${quoteSymbol}`

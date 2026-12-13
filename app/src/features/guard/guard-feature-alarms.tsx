@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { Card } from 'heroui-native/card'
+import { Chip } from 'heroui-native/chip'
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 
@@ -14,6 +15,8 @@ import { formatDuration, formatUnits, shortAddress } from '@/features/guard/util
 import { reportHref, sellHref } from '@/features/guard/util/routes'
 import { type AlarmAlert, timeAgo } from '@/features/guard/util/watches'
 import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useSeeker } from '@/features/wallet/data-access/use-seeker'
+import { ALARM_SLOTS, alarmSlotsLine } from '@/features/wallet/util/seeker'
 
 const SECTION = 'text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400'
 
@@ -23,6 +26,7 @@ export function GuardFeatureAlarms() {
   const { mutedColor } = useTheme()
   const alerts = useAlerts()
   const { checkedAt, holdings, problem, registry, rules, watched, watches } = useAlarmSync()
+  const seeker = useSeeker()
   const [allowed, setAllowed] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -113,7 +117,14 @@ export function GuardFeatureAlarms() {
       </View>
 
       <View className="gap-2">
-        <Text className={SECTION}>Watching</Text>
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className={SECTION}>Watching</Text>
+          {seeker.badge ? (
+            <Chip color="success" size="sm" variant="soft">
+              {seeker.badge}
+            </Chip>
+          ) : null}
+        </View>
         {holdings.length || watchedOnly.length ? (
           <Card className="px-4 py-1">
             {holdings.map((holding, index) => (
@@ -183,6 +194,13 @@ export function GuardFeatureAlarms() {
             </Text>
           </Card>
         )}
+        <Text className="text-xs leading-4 text-neutral-500 dark:text-neutral-400">
+          {`${alarmSlotsLine(watched.length, seeker.alarmSlots)}. `}
+          {seeker.verified
+            ? `This wallet holds a Seeker Genesis Token, so it gets ${ALARM_SLOTS.seeker} instead of ${ALARM_SLOTS.standard}. `
+            : `A wallet with a Seeker Genesis Token gets ${ALARM_SLOTS.seeker}. `}
+          Tokens you bought through the guard are always watched and use no slot.
+        </Text>
       </View>
 
       <Card className="gap-2 p-5">
