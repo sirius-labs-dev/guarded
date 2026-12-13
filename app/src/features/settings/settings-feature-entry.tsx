@@ -12,7 +12,8 @@ import packageJson from '../../../package.json'
 export function SettingsFeatureEntry() {
   const { tintColor } = useTheme()
   const appName = Constants.expoConfig?.name ?? 'Guarded'
-  const appVersion = packageJson.version
+  // The app's own version (app.json), as built into the APK; package.json's is the template's placeholder.
+  const appVersion = Constants.expoConfig?.version ?? packageJson.version
 
   return (
     <ShellUiPage contentClassName="flex-1 justify-between gap-0">
