@@ -5,6 +5,7 @@ import { Tabs } from 'expo-router/js-tabs'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useUnseenAlerts } from '@/features/guard/data-access/alarms'
 import { GuardFeatureAlarmWatcher } from '@/features/guard/guard-feature-alarm-watcher'
+import { GuardUiServerNotice } from '@/features/guard/ui/guard-ui-server-notice'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
@@ -92,6 +93,7 @@ function AppTabs() {
           }}
         />
       </Tabs>
+      <GuardUiServerNotice />
     </>
   )
 }

@@ -28,6 +28,8 @@ npx expo start --dev-client   # start with --clear after changing styles
 
 - **Backend address:** `EXPO_PUBLIC_BACKEND_URL`, read in `src/features/core/config.ts`. The default,
   `http://10.0.2.2:8787`, is an Android emulator's address for the computer it runs on. See `.env.example`.
+  A request waits up to 75 seconds, because a free host that went to sleep needs about a minute for its first
+  answer; after 4 seconds the app shows "Waking the server" over whatever screen is open.
 - **Wallet:** any Mobile Wallet Adapter wallet on devnet. On an emulator:
   `npx solana-mobile@latest device install fakewallet`.
 - **Share target:** in another app, Share → Guarded. From a computer:

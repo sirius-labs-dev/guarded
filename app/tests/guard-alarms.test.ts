@@ -99,3 +99,27 @@ test('times read the way people say them', () => {
   assert.equal(timeAgo(now - 3 * 86_400_000, now), '3 days ago')
   assert.equal(timeAgo(now + 5_000, now), 'just now')
 })
+
+test('a slow request is announced once, and taken back when the last slow one ends', async () => {
+  const { slowTracker } = await import('../src/features/guard/util/slow-requests')
+  const seen: boolean[] = []
+  const track = slowTracker(20, (slow) => seen.push(slow))
+  const wait = (ms: number) => new Promise<string>((resolve) => setTimeout(() => resolve('done'), ms))
+
+  // A quick request never shows the notice.
+  assert.equal(await track(wait(1)), 'done')
+  assert.deepEqual(seen, [])
+
+  // Two slow ones overlap: one notice, removed when the second has finished.
+  const first = track(wait(60))
+  const second = track(wait(120))
+  await first
+  assert.deepEqual(seen, [true])
+  await second
+  assert.deepEqual(seen, [true, false])
+
+  // A request that fails still takes the notice away, and the error reaches the caller.
+  const failing = track(new Promise((_, reject) => setTimeout(() => reject(new Error('down')), 60)))
+  await assert.rejects(failing, /down/)
+  assert.deepEqual(seen, [true, false, true, false])
+})

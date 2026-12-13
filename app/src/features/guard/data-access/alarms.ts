@@ -95,5 +95,6 @@ export const registerWatches = (watches: WatchRequest[]) =>
     method: 'POST',
   })
 
+/** `registered: false` means the backend restarted and no longer knows this installation. */
 export const fetchAlerts = (since: number) =>
-  backendFetch<{ alerts: AlarmAlert[] }>(`/api/alerts?id=${installId()}&since=${since}`)
+  backendFetch<{ alerts: AlarmAlert[]; registered?: boolean }>(`/api/alerts?id=${installId()}&since=${since}`)

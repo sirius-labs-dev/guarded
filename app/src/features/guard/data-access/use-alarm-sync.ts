@@ -50,7 +50,11 @@ export function useAlarmSync() {
   const poll = useQuery({
     enabled: watches.length > 0 && registration.isSuccess,
     queryFn: async () => {
-      const { alerts } = await fetchAlerts(newestAlertAt())
+      const { alerts, registered } = await fetchAlerts(newestAlertAt())
+      // The backend's free host keeps nothing across a restart: tell it again what to watch.
+      if (registered === false) {
+        await registerWatches(watches)
+      }
       for (const alert of takeAlerts(alerts)) {
         void showAlarm(alert)
       }
