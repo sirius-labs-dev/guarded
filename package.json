@@ -1,0 +1,22 @@
+{
+  "name": "guarded",
+  "private": true,
+  "description": "Guarded: on-chain guard program (Anchor) and its localnet tests. The mobile app lives in app/.",
+  "scripts": {
+    "localnet:wallet": "mkdir -p .localnet && ([ -f .localnet/wallet.json ] || solana-keygen new --no-bip39-passphrase --silent -o .localnet/wallet.json)",
+    "program:build": "anchor build --no-idl -- --tools-version v1.52 && mkdir -p target/idl target/types && anchor idl build -o target/idl/guard.json -t target/types/guard.ts",
+    "program:test": "npm run localnet:wallet && npm run program:build && anchor test --skip-build"
+  },
+  "devDependencies": {
+    "@coral-xyz/anchor": "^0.32.1",
+    "@solana/spl-token": "^0.4.9",
+    "@solana/web3.js": "^1.98.0",
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "chai": "^4.5.0",
+    "mocha": "^11.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

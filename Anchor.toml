@@ -1,0 +1,23 @@
+[toolchain]
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+guard = "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ"
+
+[programs.devnet]
+guard = "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ"
+
+[provider]
+cluster = "localnet"
+# A throwaway key that only exists on the local validator. Create it with `npm run localnet:wallet`.
+wallet = ".localnet/wallet.json"
+
+[scripts]
+test = "npx mocha -r tsx/cjs --extension ts -t 600000 'tests/**/*.test.ts'"
+
+[test]
+startup_wait = 10000
