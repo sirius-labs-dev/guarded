@@ -22,8 +22,9 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
+      # The newest 22.x. The backend's tests run on Node 22 and on Node 26.
       - key: NODE_VERSION
-        value: 26.13.1
+        value: "22"
       # Render sets this at run time by default; stated here so the build installs the same
       # way (no development packages) and nobody has to look it up.
       - key: NODE_ENV
