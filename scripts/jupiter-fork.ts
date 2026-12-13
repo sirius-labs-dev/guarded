@@ -302,7 +302,8 @@ const kitAddress = (key: PublicKey | string) => address(typeof key === 'string' 
 /** Copies the mainnet accounts and programs every case needs into a fresh local VM. */
 async function loadState(cases: Case[]) {
   svm = new LiteSVM();
-  svm.addProgramFromFile(kitAddress(program.programId), 'target/deploy/guard.so');
+  // GUARD_SO picks the build to test, for example the SBPF v3 build that devnet deploys need.
+  svm.addProgramFromFile(kitAddress(program.programId), process.env.GUARD_SO ?? 'target/deploy/guard.so');
 
   const seen = new Set<string>();
   let accounts = 0;

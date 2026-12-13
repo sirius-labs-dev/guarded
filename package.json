@@ -6,7 +6,10 @@
     "localnet:wallet": "mkdir -p .localnet && ([ -f .localnet/wallet.json ] || solana-keygen new --no-bip39-passphrase --silent -o .localnet/wallet.json)",
     "program:build": "anchor build --no-idl -- --tools-version v1.52 && cargo build-sbf --manifest-path programs/demo-swap/Cargo.toml --tools-version v1.52 && mkdir -p target/idl target/types && anchor idl build -p guard -o target/idl/guard.json -t target/types/guard.ts",
     "program:test": "npm run localnet:wallet && npm run program:build && anchor test --skip-build",
-    "fork:test": "tsx scripts/jupiter-fork.ts"
+    "fork:test": "tsx scripts/jupiter-fork.ts",
+    "program:build:v3": "mkdir -p target/deploy-v3 && (cp -n target/deploy/*-keypair.json target/deploy-v3/ 2>/dev/null || true) && for p in guard demo-swap; do ${CARGO_BUILD_SBF:-cargo-build-sbf} --manifest-path programs/$p/Cargo.toml --arch v3 --tools-version ${SBF_TOOLS_VERSION:-v1.58} --sbf-out-dir target/deploy-v3 || exit 1; done",
+    "devnet:deploy": "tsx scripts/deploy-program.ts",
+    "devnet:smoke": "tsx scripts/devnet-smoke.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",

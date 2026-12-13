@@ -16,6 +16,7 @@ target/
 test-ledger/
 
 # keys and secrets (never commit)
+.keys/
 id.json
 *.pem
 *.key
