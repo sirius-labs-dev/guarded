@@ -1,28 +1,25 @@
-import { ScrollView, View } from 'react-native'
-import type { PropsWithChildren } from 'react'
 import { cn } from 'heroui-native/utils'
+import type { PropsWithChildren } from 'react'
+import { ScrollView } from 'react-native'
 
-type ShellUiPageProps = PropsWithChildren<{
-  centered?: boolean
-  contentClassName?: string
-  contentContainerClassName?: string
-}>
-
-export function ShellUiPage({ centered, contentClassName, contentContainerClassName, children }: ShellUiPageProps) {
+/** A scrolling screen: the page colour, the edge padding and the rhythm between blocks. */
+export function ShellUiPage({
+  centered,
+  children,
+  contentContainerClassName,
+}: PropsWithChildren<{ centered?: boolean; contentContainerClassName?: string }>) {
   return (
     <ScrollView
-      className="flex-1 bg-white dark:bg-black"
-      contentContainerStyle={{ flexGrow: 1 }}
+      className="flex-1 bg-background"
       contentContainerClassName={cn(
-        'gap-6 px-4 py-2',
-        {
-          'flex-grow justify-center ': centered,
-        },
+        'grow gap-6 px-5 pb-10 pt-3',
+        centered && 'justify-center',
         contentContainerClassName,
       )}
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
     >
-      <View className={cn('gap-6', contentClassName)}>{children}</View>
+      {children}
     </ScrollView>
   )
 }

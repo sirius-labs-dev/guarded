@@ -3,7 +3,7 @@ import { Text, type TextProps } from 'react-native'
 
 /**
  * The type scale: seven named styles, and no other font size in the app.
- * verdict: what the app or the chain decided. title: a section. body: reading text.
+ * verdict: a statement by the app or the chain. title: a section. body: reading text.
  * small: supporting text. label: a short caption above figures. data: a figure or an address.
  * figure: the one figure a screen is about (a price, a balance, an amount).
  */

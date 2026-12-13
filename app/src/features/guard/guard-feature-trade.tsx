@@ -4,12 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
-import { Button } from 'heroui-native/button'
-import { Card } from 'heroui-native/card'
 import { useToast } from 'heroui-native/toast'
-import { cn } from 'heroui-native/utils'
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { BackendError } from '@/features/guard/data-access/backend'
@@ -30,7 +27,13 @@ import { formatPercent, formatSmall, formatUnits, shortAddress } from '@/feature
 import { findTokenAccount } from '@/features/guard/util/guard-instructions'
 import { priceGapFromPrices } from '@/features/guard/util/price-gap'
 import { resultHref } from '@/features/guard/util/routes'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { ShellUiButton } from '@/features/shell/ui/shell-ui-button'
+import { ShellUiChoice } from '@/features/shell/ui/shell-ui-choice'
+import { ShellUiNote } from '@/features/shell/ui/shell-ui-note'
+import { ShellUiProgress } from '@/features/shell/ui/shell-ui-progress'
+import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
+import { palette } from '@/features/shell/util/palette'
 import { useSeeker } from '@/features/wallet/data-access/use-seeker'
 
 const SPEND_CHOICES = ['0.05', '0.1', '0.5']
@@ -70,7 +73,6 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
   const router = useRouter()
   const queryClient = useQueryClient()
   const { toast } = useToast()
-  const { tintColor } = useTheme()
   const mode = useGuardMode()
   const { client, cluster } = useAppCluster()
   const { account, connect, signTransactions } = useMobileWallet()
@@ -132,25 +134,23 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
 
   if (!report.data || scenarios.isLoading) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 bg-white p-6 dark:bg-black">
-        <ActivityIndicator color={tintColor} size="large" />
+      <View className="flex-1 items-center justify-center bg-background p-5">
+        <ActivityIndicator color={palette.foreground} />
       </View>
     )
   }
   if (mode !== 'judge' || !registry || !scenario || cluster.id !== 'solana:devnet') {
     return (
-      <View className="flex-1 justify-center gap-4 bg-white p-6 dark:bg-black">
-        <Text className="text-2xl font-bold text-neutral-900 dark:text-white">Nothing to sign here</Text>
-        <Text className="text-base leading-6 text-neutral-600 dark:text-neutral-300">
+      <View className="flex-1 justify-center gap-4 bg-background p-5">
+        <ShellUiText variant="verdict">Nothing to sign here</ShellUiText>
+        <ShellUiText tone="muted">
           {mode !== 'judge'
             ? 'Mainnet mode is view-only: it shows the report and a live quote, and never asks for a signature.'
             : cluster.id !== 'solana:devnet'
               ? 'Judge mode runs on devnet. Choose Devnet in Settings.'
               : 'This token has no devnet mirror. Pick one of the four prepared tokens on the first screen.'}
-        </Text>
-        <Button onPress={() => router.back()} variant="outline">
-          Back
-        </Button>
+        </ShellUiText>
+        <ShellUiButton label="Back" onPress={() => router.back()} />
       </View>
     )
   }
@@ -221,61 +221,56 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
     }
   }
 
+  const steps = [
+    'Verify the signed CoinGecko snapshot',
+    side === 'buy' ? 'guard_begin: check your rules on-chain' : 'exit_begin: record your balances',
+    'Swap on the devnet demo pool',
+    side === 'buy' ? 'guard_end: check the price you actually got' : 'exit_end: check the price you actually got',
+  ]
+
   return (
-    <ScrollView className="flex-1 bg-white dark:bg-black" contentContainerClassName="gap-5 px-4 pb-10 pt-2">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-6 px-5 pb-10 pt-3">
       <View className="flex-row items-center gap-3">
-        <GuardUiTokenAvatar imageUrl={token.imageUrl} size={52} symbol={token.symbol} />
+        <GuardUiTokenAvatar imageUrl={token.imageUrl} size={44} symbol={token.symbol} />
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-neutral-900 dark:text-white" numberOfLines={1}>
+          <ShellUiText numberOfLines={1} variant="title">
             {side === 'buy' ? `Buy ${scenario.symbol}` : `Sell ${scenario.symbol}`}
-          </Text>
-          <Text className="text-sm text-neutral-500 dark:text-neutral-400" numberOfLines={1}>
+          </ShellUiText>
+          <ShellUiText numberOfLines={1} variant="small">
             {`Devnet mirror of ${token.name ?? scenario.symbol} · ${shortAddress(scenario.mirrorMint)}`}
-          </Text>
+          </ShellUiText>
         </View>
       </View>
 
-      <Card className="gap-4 p-5">
-        <Card.Title className="text-lg font-bold">{side === 'buy' ? 'You pay' : 'You sell'}</Card.Title>
-        {side === 'buy' ? (
-          <View className="flex-row gap-2">
-            {SPEND_CHOICES.map((choice) => (
-              <Pressable
-                accessibilityLabel={`Pay ${choice} ${quoteSymbol}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: spend === choice }}
-                className={cn(
-                  'flex-1 items-center rounded-xl border py-3',
-                  spend === choice
-                    ? 'border-sky-600 bg-sky-600'
-                    : 'border-neutral-300 bg-white dark:border-neutral-700 dark:bg-black',
-                )}
-                disabled={busy}
-                key={choice}
-                onPress={() => {
-                  setSpend(choice)
-                  setFreshGap(null)
-                }}
-              >
-                <Text
-                  className={cn(
-                    'text-base font-semibold',
-                    spend === choice ? 'text-white' : 'text-neutral-800 dark:text-neutral-100',
-                  )}
-                >
-                  {`${choice} ${quoteSymbol}`}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : (
-          <Text className="text-2xl font-bold text-neutral-900 dark:text-white">
-            {held.data === undefined ? '…' : `${formatUnits(held.data, scenario.decimals)} ${scenario.symbol}`}
-          </Text>
-        )}
-        <View className="gap-1">
-          <Text className="text-sm text-neutral-500 dark:text-neutral-400">You get about</Text>
-          <Text className="text-3xl font-bold text-neutral-900 dark:text-white">
+      <View className="gap-5">
+        <View className="gap-3">
+          <ShellUiText variant="label">{side === 'buy' ? 'You pay' : 'You sell'}</ShellUiText>
+          {side === 'buy' ? (
+            <View className="flex-row gap-2">
+              {SPEND_CHOICES.map((choice) => (
+                <ShellUiChoice
+                  accessibilityLabel={`Pay ${choice} ${quoteSymbol}`}
+                  disabled={busy}
+                  grow
+                  key={choice}
+                  label={`${choice} ${quoteSymbol}`}
+                  onPress={() => {
+                    setSpend(choice)
+                    setFreshGap(null)
+                  }}
+                  selected={spend === choice}
+                />
+              ))}
+            </View>
+          ) : (
+            <ShellUiText selectable variant="figure">
+              {held.data === undefined ? '…' : `${formatUnits(held.data, scenario.decimals)} ${scenario.symbol}`}
+            </ShellUiText>
+          )}
+        </View>
+        <View className="gap-1.5">
+          <ShellUiText variant="label">You get about</ShellUiText>
+          <ShellUiText selectable variant="figure">
             {quote.data
               ? side === 'buy'
                 ? `${formatUnits(quote.data.outAmount, scenario.decimals)} ${scenario.symbol}`
@@ -283,158 +278,137 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
               : quote.isError
                 ? 'No quote'
                 : '…'}
-          </Text>
+          </ShellUiText>
           {quote.data ? (
-            <Text className="text-sm leading-5 text-neutral-500 dark:text-neutral-400">
+            <ShellUiText variant="small">
               {quote.data.source === 'jupiter'
                 ? `Jupiter's live quote for the real token${quote.data.route.length ? ` (${quote.data.route.join(', ')})` : ''}.`
                 : "CoinGecko's pool price for the real token (Jupiter gave no quote)."}
               {quote.data.skewBps
                 ? ` This demo pool fills ${quote.data.skewBps / 100}% worse than that, on purpose.`
                 : ''}
-            </Text>
+            </ShellUiText>
           ) : null}
         </View>
-      </Card>
+      </View>
 
-      <Card className="gap-3 p-5">
-        <Card.Title className="text-lg font-bold">Price check</Card.Title>
+      <ShellUiSection label="Price check">
         <GuardUiFact label="CoinGecko's price" value={reference ? `${formatSmall(reference)} SOL` : '–'} />
         <GuardUiFact label="This quote" value={quote.data ? `${formatSmall(quote.data.priceSol)} SOL` : '–'} />
         <GuardUiFact
           label="Gap"
+          tone={gap === null ? undefined : gapTooWide ? 'danger' : 'success'}
           value={gap === null ? '–' : `${formatPercent(gap, gap < 10 ? 2 : 1)} · your limit ${formatPercent(gapLimit)}`}
         />
         {gap !== null ? (
-          <View
-            className={cn(
-              'flex-row gap-2 rounded-xl p-3',
-              gapTooWide ? 'bg-red-50 dark:bg-red-950' : 'bg-emerald-50 dark:bg-emerald-950',
-            )}
-          >
-            <Ionicons
-              color={gapTooWide ? '#DC2626' : '#059669'}
-              name={gapTooWide ? 'warning' : 'checkmark-circle'}
-              size={18}
-              style={{ marginTop: 1 }}
-            />
-            <Text
-              className={cn(
-                'flex-1 text-sm leading-5',
-                gapTooWide ? 'text-red-800 dark:text-red-200' : 'text-emerald-800 dark:text-emerald-200',
-              )}
-            >
-              {gapTooWide
-                ? side === 'buy'
-                  ? `You would pay ${formatPercent(gap)} ${worse ? 'more' : 'less'} than CoinGecko's price. That is past your limit: the guard program will undo this buy on-chain.`
-                  : `You would get ${formatPercent(gap)} less than CoinGecko's price. That is past your limit: the guard program will undo this sale on-chain.`
-                : 'Within your limit. The guard program measures the real figure again after the swap.'}
-            </Text>
-          </View>
+          <ShellUiNote icon={gapTooWide ? 'warning-outline' : undefined} tone={gapTooWide ? 'danger' : 'success'}>
+            {gapTooWide
+              ? side === 'buy'
+                ? `You would pay ${formatPercent(gap)} ${worse ? 'more' : 'less'} than CoinGecko's price. That is past your limit: the guard program will undo this buy on-chain.`
+                : `You would get ${formatPercent(gap)} less than CoinGecko's price. That is past your limit: the guard program will undo this sale on-chain.`
+              : 'Within your limit. The guard program measures the real figure again after the swap.'}
+          </ShellUiNote>
         ) : null}
         <GuardUiAttribution />
-      </Card>
+      </ShellUiSection>
 
       {failedRules.length ? (
-        <View className="gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
-          <View className="flex-row items-center gap-2">
-            <Ionicons color="#DC2626" name="hand-left" size={18} />
-            <Text className="flex-1 text-base font-semibold text-red-900 dark:text-red-100">
-              {`Your rules say no: ${failedRules.map((rule) => rule.title.toLowerCase()).join(', ')}`}
-            </Text>
-          </View>
-          <Text className="text-sm leading-5 text-red-800 dark:text-red-200">
+        <ShellUiSection>
+          <ShellUiNote
+            icon="lock-closed-outline"
+            title={`Your rules say no: ${failedRules.map((rule) => rule.title.toLowerCase()).join(', ')}`}
+            tone="danger"
+          >
             You can still send it. The guard program will refuse it on-chain and undo the whole transaction; nothing but
             the network fee leaves your wallet.
-          </Text>
-        </View>
+          </ShellUiNote>
+        </ShellUiSection>
       ) : null}
 
-      <Card className="gap-3 p-5">
-        <Card.Title className="text-lg font-bold">What you sign</Card.Title>
-        <Card.Description className="leading-5">
-          One transaction. If any step fails, all of it is undone.
-        </Card.Description>
-        {[
-          'Verify the signed CoinGecko snapshot',
-          side === 'buy' ? 'guard_begin: check your rules on-chain' : 'exit_begin: record your balances',
-          'Swap on the devnet demo pool',
-          side === 'buy' ? 'guard_end: check the price you actually got' : 'exit_end: check the price you actually got',
-        ].map((step, index) => (
-          <View className="flex-row items-center gap-3" key={step}>
-            <View className="h-6 w-6 items-center justify-center rounded-full bg-neutral-200 dark:bg-neutral-800">
-              <Text className="text-xs font-bold text-neutral-700 dark:text-neutral-200">{index + 1}</Text>
+      <ShellUiSection label="What you sign">
+        <ShellUiText variant="small">One transaction. If any step fails, all of it is undone.</ShellUiText>
+        <View className="gap-2.5 py-1">
+          {steps.map((step, index) => (
+            <View className="flex-row gap-3" key={step}>
+              <ShellUiText tone="faint" variant="data">
+                {index + 1}
+              </ShellUiText>
+              <ShellUiText className="flex-1" tone="foreground" variant="small">
+                {step}
+              </ShellUiText>
             </View>
-            <Text className="flex-1 text-sm text-neutral-800 dark:text-neutral-100">{step}</Text>
-          </View>
-        ))}
-        <Text className="text-xs leading-4 text-neutral-500 dark:text-neutral-400">
+          ))}
+        </View>
+        <ShellUiText tone="faint" variant="small">
           {rulesSource === 'on-chain'
             ? 'Held to the rules in your rules account.'
             : 'You have no rules account yet: this transaction also creates it, with the default rules.'}
-        </Text>
-      </Card>
+        </ShellUiText>
+      </ShellUiSection>
 
-      <View className="gap-3">
+      <ShellUiSection>
         {user ? (
-          <View className="flex-row items-center justify-between gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-900">
-            <View className="flex-1">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-white">
+          <View className="flex-row items-center justify-between gap-3">
+            <View className="flex-1 gap-0.5">
+              <ShellUiText className="font-ui-medium" selectable>
                 {seeker.domain ? `${seeker.domain} · ${shortAddress(user)}` : `Wallet ${shortAddress(user)}`}
-              </Text>
-              <Text className="text-sm text-neutral-600 dark:text-neutral-300">
+              </ShellUiText>
+              <ShellUiText tone="muted" variant="data">
                 {funds.data
                   ? `${formatUnits(funds.data.lamports, 9)} devnet SOL · ${formatUnits(funds.data.quoteUnits ?? 0n, quoteDecimals)} ${quoteSymbol}`
                   : 'Reading balances…'}
-              </Text>
+              </ShellUiText>
             </View>
-            {needsFunds ? null : <Ionicons color="#059669" name="checkmark-circle" size={20} />}
+            {needsFunds ? null : <Ionicons color={palette.success} name="checkmark" size={18} />}
           </View>
         ) : null}
 
         {problem ? (
-          <Text accessibilityLiveRegion="polite" className="text-sm leading-5 text-red-600 dark:text-red-400">
+          <ShellUiText accessibilityLiveRegion="polite" selectable tone="danger" variant="small">
             {problem}
-          </Text>
+          </ShellUiText>
         ) : null}
 
         {busy ? (
-          <View className="flex-row items-center gap-3 rounded-xl bg-sky-50 p-4 dark:bg-sky-950">
-            <ActivityIndicator color={tintColor} />
-            <Text accessibilityLiveRegion="polite" className="flex-1 text-base text-sky-900 dark:text-sky-100">
-              {STAGE_TEXT[stage]}
-            </Text>
-          </View>
+          <ShellUiProgress text={STAGE_TEXT[stage]} />
         ) : !user ? (
-          <Button onPress={() => void connect().catch((error: unknown) => setProblem(problemText(error)))} size="lg">
-            Connect wallet
-          </Button>
+          <ShellUiButton
+            icon="wallet-outline"
+            label="Connect wallet"
+            onPress={() => void connect().catch((error: unknown) => setProblem(problemText(error)))}
+            variant="primary"
+          />
         ) : needsFunds ? (
           <>
-            <Text className="text-sm leading-5 text-neutral-600 dark:text-neutral-300">
+            <ShellUiText variant="small">
               {`This wallet needs test funds: devnet SOL for the fee and ${quoteSymbol}, a stand-in for SOL with no value.`}
-            </Text>
-            <Button isDisabled={claiming} onPress={() => void getFunds()} size="lg">
-              {claiming ? 'Sending test funds…' : 'Get test funds'}
-            </Button>
+            </ShellUiText>
+            <ShellUiButton
+              disabled={claiming}
+              label={claiming ? 'Sending test funds…' : 'Get test funds'}
+              onPress={() => void getFunds()}
+              variant="primary"
+            />
           </>
         ) : nothingToSell ? (
-          <Text className="text-base text-neutral-600 dark:text-neutral-300">{`This wallet holds no ${scenario.symbol}.`}</Text>
+          <ShellUiText tone="muted">{`This wallet holds no ${scenario.symbol}.`}</ShellUiText>
         ) : (
-          <Button
-            isDisabled={!quote.data || amountIn === 0n}
+          // Only a trade the rules allow is the screen's main action. One they refuse is offered, not urged.
+          <ShellUiButton
+            disabled={!quote.data || amountIn === 0n}
+            icon={willReject ? 'arrow-forward-outline' : 'shield-checkmark-outline'}
+            label={
+              willReject
+                ? 'Send it anyway: let the chain decide'
+                : side === 'buy'
+                  ? 'Sign guarded buy'
+                  : 'Sign guarded exit'
+            }
             onPress={() => void trade()}
-            size="lg"
-            variant={willReject ? 'danger' : 'primary'}
-          >
-            {willReject
-              ? 'Send it anyway: let the chain decide'
-              : side === 'buy'
-                ? 'Sign guarded buy'
-                : 'Sign guarded exit'}
-          </Button>
+            variant={willReject ? 'secondary' : 'primary'}
+          />
         )}
-      </View>
+      </ShellUiSection>
 
       <GuardUiModeBanner />
     </ScrollView>

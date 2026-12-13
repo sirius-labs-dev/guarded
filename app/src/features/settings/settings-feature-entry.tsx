@@ -16,7 +16,7 @@ export function SettingsFeatureEntry() {
   const appVersion = Constants.expoConfig?.version ?? packageJson.version
 
   return (
-    <ShellUiPage contentClassName="flex-1 justify-between gap-0">
+    <ShellUiPage contentContainerClassName="justify-between">
       <View className="gap-6">
         <Link asChild href="/settings/cluster">
           <Pressable accessibilityRole="button">
