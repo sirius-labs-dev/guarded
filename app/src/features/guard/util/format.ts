@@ -49,3 +49,18 @@ export function formatDuration(seconds: number) {
 export function shortAddress(address: string, size = 4) {
   return `${address.slice(0, size)}…${address.slice(-size)}`
 }
+
+/** A token amount given in smallest units, as a readable number. */
+export function formatUnits(units: bigint | string, decimals: number) {
+  const value = Number(units) / 10 ** decimals
+  if (!Number.isFinite(value)) {
+    return '–'
+  }
+  if (value >= 1000) {
+    return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  }
+  return formatSmall(value)
+}
+
+export const explorerTxUrl = (signature: string, cluster: 'devnet' | 'mainnet' = 'devnet') =>
+  `https://explorer.solana.com/tx/${signature}${cluster === 'devnet' ? '?cluster=devnet' : ''}`

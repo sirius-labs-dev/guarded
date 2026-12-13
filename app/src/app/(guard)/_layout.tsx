@@ -37,6 +37,21 @@ export default function GuardLayout() {
         }}
       />
       <Stack.Screen
+        name="buy/[mint]"
+        options={{
+          headerTitle: () => <HeaderTitle icon="shield-checkmark-outline" title="Guarded buy" />,
+          title: 'Guarded buy',
+        }}
+      />
+      <Stack.Screen
+        name="sell/[mint]"
+        options={{ headerTitle: () => <HeaderTitle icon="exit-outline" title="Guarded exit" />, title: 'Guarded exit' }}
+      />
+      <Stack.Screen
+        name="result/[signature]"
+        options={{ headerTitle: () => <HeaderTitle icon="receipt-outline" title="Result" />, title: 'Result' }}
+      />
+      <Stack.Screen
         name="expo-sharing"
         options={{
           headerTitle: () => <HeaderTitle icon="shield-checkmark-outline" title="Guarded" />,

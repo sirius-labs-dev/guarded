@@ -7,8 +7,10 @@ import { Input } from 'heroui-native/input'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
+import { useGuardMode } from '@/features/guard/data-access/guard-mode'
 import { readSharedText } from '@/features/guard/data-access/incoming-share'
 import { useRecentTokens } from '@/features/guard/data-access/recent-tokens'
+import { GuardFeatureScenarios } from '@/features/guard/guard-feature-scenarios'
 import { GuardUiModeBanner } from '@/features/guard/ui/guard-ui-mode-banner'
 import { GuardUiTokenAvatar } from '@/features/guard/ui/guard-ui-token-avatar'
 import { shortAddress } from '@/features/guard/util/format'
@@ -27,6 +29,7 @@ export function GuardFeatureEntry() {
   const [text, setText] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const pathname = usePathname()
+  const mode = useGuardMode()
 
   // Android normally opens the share screen itself. If the app was started by a share and
   // landed here instead, pick the shared text up now.
@@ -115,6 +118,8 @@ export function GuardFeatureEntry() {
           </Text>
         </View>
       </Card>
+
+      {mode === 'judge' ? <GuardFeatureScenarios /> : null}
 
       {recent.length ? (
         <View className="gap-2">

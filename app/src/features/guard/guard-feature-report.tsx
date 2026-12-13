@@ -11,7 +11,9 @@ import { rememberToken } from '@/features/guard/data-access/recent-tokens'
 import type { CheckStatus, Report, ReportCheck } from '@/features/guard/data-access/report-types'
 import { useReport } from '@/features/guard/data-access/use-report'
 import { useRules } from '@/features/guard/data-access/use-rules'
+import { GuardFeatureReportAction } from '@/features/guard/guard-feature-report-action'
 import { GuardUiAttribution } from '@/features/guard/ui/guard-ui-attribution'
+import { GuardUiFact } from '@/features/guard/ui/guard-ui-fact'
 import { GuardUiModeBanner } from '@/features/guard/ui/guard-ui-mode-banner'
 import { GuardUiRuleRow } from '@/features/guard/ui/guard-ui-rule-row'
 import { GuardUiSparkline } from '@/features/guard/ui/guard-ui-sparkline'
@@ -134,6 +136,8 @@ function ReportBody({ report }: { report: Report }) {
 
       <GuardUiVerdictBanner evaluation={evaluation} guardable={report.guardable} />
 
+      <GuardFeatureReportAction evaluation={evaluation} report={report} />
+
       <Card className="gap-3 p-5">
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
@@ -204,16 +208,18 @@ function ReportBody({ report }: { report: Report }) {
       {report.pool ? (
         <Card className="gap-3 p-5">
           <Card.Title className="text-lg font-bold">The pool</Card.Title>
-          <Fact
+          <GuardUiFact
             label="Pool"
             value={`${report.pool.name ?? shortAddress(report.pool.address ?? '')}${report.pool.dex ? ` · ${report.pool.dex}` : ''}`}
           />
-          <Fact
+          <GuardUiFact
             label="Liquidity"
             value={`${formatUsd(report.pool.reserveUsd)}${report.pool.reserveSol ? ` · about ${formatSol(report.pool.reserveSol)} of it in SOL` : ''}`}
           />
-          <Fact label="Volume, 24h" value={formatUsd(report.pool.volumeUsd.h24)} />
-          {report.holders?.count ? <Fact label="Holders" value={report.holders.count.toLocaleString('en-US')} /> : null}
+          <GuardUiFact label="Volume, 24h" value={formatUsd(report.pool.volumeUsd.h24)} />
+          {report.holders?.count ? (
+            <GuardUiFact label="Holders" value={report.holders.count.toLocaleString('en-US')} />
+          ) : null}
           <GuardUiAttribution />
         </Card>
       ) : null}
@@ -233,15 +239,6 @@ function InfoRow({ check }: { check: ReportCheck }) {
         <Text className="text-base font-semibold text-neutral-900 dark:text-white">{check.title}</Text>
         <Text className="text-sm leading-5 text-neutral-700 dark:text-neutral-300">{check.text}</Text>
       </View>
-    </View>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row justify-between gap-4">
-      <Text className="text-sm text-neutral-500 dark:text-neutral-400">{label}</Text>
-      <Text className="flex-1 text-right text-sm font-medium text-neutral-900 dark:text-white">{value}</Text>
     </View>
   )
 }
