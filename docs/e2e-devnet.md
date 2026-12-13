@@ -133,11 +133,22 @@ With both fixes in, the core was run once more:
 | Guarded exit, from the alarm | passed: 287.82 mirror TROLL for 0.09962 dSOL | [`s2Adr3ff…m7UpQTeH`](https://explorer.solana.com/tx/s2Adr3ffdQ4KZYQSrVQP99uRpK2SatSK9Qix5moLgv675arbS9rKsYphnEZj57KA6wteKjTaJaKqz4Bm7UpQTeH?cluster=devnet) |
 | The operator puts the liquidity back | restored | [`9zRyTBm3…pmed95nh`](https://explorer.solana.com/tx/9zRyTBm3HnCExqU5NohAr5vvf6KvwKFHTCMbC6jRvDKY6a8drwmn9X1mzzJW3Zz6LHzE7BUtzCMzNkSpmed95nh?cluster=devnet) |
 
+## 9. The release APK 1.1.0 on a clean emulator
+
+The redesigned app was then built as a release (version 1.1.0, version code 2, `arm64-v8a` and `x86_64`, not debuggable), signed with the same release key as 1.0.0 and installed over 1.0.0 on the clean emulator profile of section 7, which has nothing on it but Fake Wallet. No development server and no local backend were running.
+
+- **Cold start:** 1.3 seconds to the first screen. The backend was asleep: the "Waking the server" notice showed, and the four prepared tokens were there at about second 21.
+- **Test funds:** the Fake Wallet account of that install had none; "Get test funds" brought 0.015 devnet SOL and 10 dSOL in about 3 seconds. [`5UwXEYE7…eFdAcmL1`](https://explorer.solana.com/tx/5UwXEYE7vo7FzEbgm6CwNG4ZW1BPugvodwCfrAqa3YERHTaKDMtktpisaaJHyGaHvGyCnRnkxE5ynaoyeFdAcmL1?cluster=devnet)
+- **A guarded buy that passes:** TROLL, 0.1 dSOL for 286.61 mirror TROLL; the rules account was created in the same transaction. [`yWAhMPfb…j3k52cQZ`](https://explorer.solana.com/tx/yWAhMPfbTWb1rUadUWmENTimjvipZ17y5euRNeeCZPMk63Wgz82BEj3vaVaEo8HQSeqzmpoQiY3zfxuj3k52cQZ?cluster=devnet)
+- **A buy the chain rejects:** with the app closed, the JitoSOL address was shared into it and the report opened directly. Sent anyway, `guard_begin` refused it with `MintAuthorityActive (6000)`. [`2gtLK7gW…WfGf33pC`](https://explorer.solana.com/tx/2gtLK7gWBAbhVaamx8Sj5qtfjZcaSD3cH5FadJfndS656HzYk5ZMcQEpF7YyCe2b72LfDK5fheRjMvY5WfGf33pC?cluster=devnet)
+- **Rug alarm and guarded exit:** the operator pulled 60% of the demo pool's liquidity ([`2w9n4Hyf…sdRsHXYc`](https://explorer.solana.com/tx/2w9n4HyfvfwYUsFWWeH8mjiFmFXfQR4i7dRhfCHQCVS2yHnH2qUUNHLdA9XJVmChkVrTZwBmAozpXwUBsdRsHXYc?cluster=devnet)); the alarm was in the app and in Android's notifications about 15 seconds later. The guarded exit started from the alarm sold the position for 0.0996 dSOL. [`5dCb91Q8…UAAs4aQv`](https://explorer.solana.com/tx/5dCb91Q8o7VtB5Q4yL2WTk4pM32HESxNfmrfi66ntaTWGBAU56yhE8s7uiJFM7jjdBf3SE7btm2po1r2UAAs4aQv?cluster=devnet) The pool was restored afterwards: [`5HGruWjw…QY5GqdNA`](https://explorer.solana.com/tx/5HGruWjwXNTTniciKkWH5tKhTLgM3gBiZk4xZnhB2P35Rnepj9UebXTgBbWCYZTdMTXAPFWtnGrgLSG9QY5GqdNA?cluster=devnet).
+- Settings shows "Guarded v1.1.0". The app wrote no error to the system log.
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
-- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Section 7 used the release APK.
-- The redesigned interface of section 8 has been run as a debug build only. The published APK is 1.0.0, which has the earlier look.
+- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7 and 9 used release APKs.
+- Section 9 ran the redesigned interface as a release build, on an arm64 emulator.
 - The short vibration that goes with a verdict cannot be felt on an emulator.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
 - For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
