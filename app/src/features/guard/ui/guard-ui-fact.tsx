@@ -1,13 +1,15 @@
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 
-/** One labelled figure. */
-export function GuardUiFact({ label, value }: { label: string; value: string }) {
+import { ShellUiText, type ShellUiTextTone } from '@/features/shell/ui/shell-ui-text'
+
+/** One labelled figure: the label in the interface's voice, the figure in the data's. */
+export function GuardUiFact({ label, tone, value }: { label: string; tone?: ShellUiTextTone; value: string }) {
   return (
     <View className="flex-row justify-between gap-4">
-      <Text className="text-sm text-neutral-500 dark:text-neutral-400">{label}</Text>
-      <Text className="flex-1 text-right text-sm font-medium text-neutral-900 dark:text-white" selectable>
+      <ShellUiText variant="small">{label}</ShellUiText>
+      <ShellUiText className="flex-1 text-right" selectable tone={tone} variant="data">
         {value}
-      </Text>
+      </ShellUiText>
     </View>
   )
 }

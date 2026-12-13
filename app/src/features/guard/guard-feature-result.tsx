@@ -1,20 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Linking from 'expo-linking'
 import { useRouter } from 'expo-router'
-import { Button } from 'heroui-native/button'
 import { Card } from 'heroui-native/card'
+import { type ReactNode, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import Animated, { FadeIn } from 'react-native-reanimated'
 
 import { GUARD_PROGRAM } from '@/features/guard/data-access/guard-program'
 import type { TradeOutcome } from '@/features/guard/data-access/trade'
 import { useOutcome } from '@/features/guard/data-access/trade-history'
 import { GuardUiFact } from '@/features/guard/ui/guard-ui-fact'
 import { GuardUiModeBanner } from '@/features/guard/ui/guard-ui-mode-banner'
+import { GuardUiSeal, SEAL_LANDS_MS } from '@/features/guard/ui/guard-ui-seal'
 import { explorerTxUrl, formatDuration, formatPercent, formatUnits, shortAddress } from '@/features/guard/util/format'
 import { explainRejection, type Rejection } from '@/features/guard/util/guard-errors'
 import { HOME_HREF, reportHref, sellHref } from '@/features/guard/util/routes'
+import { ShellUiButton } from '@/features/shell/ui/shell-ui-button'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
+import { hapticRefused } from '@/features/shell/util/haptics'
 
 const QUOTE_DECIMALS = 9
+// A result is new for this long after the chain answered. Opened later, it is a record.
+const NEW_FOR_MS = 20_000
 
 function amounts(outcome: TradeOutcome) {
   const [inDecimals, outDecimals] =
@@ -37,11 +44,9 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
 
   if (!outcome) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-white p-6 dark:bg-black">
-        <Text className="text-2xl font-bold text-neutral-900 dark:text-white">This result is not on this device</Text>
-        <Button onPress={() => router.replace(HOME_HREF)} variant="outline">
-          Back to the start
-        </Button>
+      <View className="flex-1 justify-center gap-5 bg-background p-5">
+        <ShellUiText variant="verdict">This result is not on this device</ShellUiText>
+        <ShellUiButton label="Back to the start" onPress={() => router.replace(HOME_HREF)} />
       </View>
     )
   }
@@ -68,7 +73,7 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
       : null
 
   return (
-    <ScrollView className="flex-1 bg-white dark:bg-black" contentContainerClassName="gap-5 px-4 pb-10 pt-2">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-6 px-5 pb-10 pt-3">
       {outcome.status === 'passed' ? (
         <Passed outcome={outcome} poolAgeSecs={poolAgeSecs} />
       ) : rejection ? (
@@ -77,28 +82,24 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
         <Failed outcome={outcome} />
       )}
 
-      <Button onPress={openExplorer} size="lg">
-        <Ionicons color="#FFFFFF" name="open-outline" size={18} />
-        <Button.Label>
-          {outcome.status === 'passed' ? 'See it on Solana Explorer' : 'See the rejection on Explorer'}
-        </Button.Label>
-      </Button>
-      <Text className="text-center text-xs text-neutral-500 dark:text-neutral-400" selectable>
-        {`Transaction ${shortAddress(outcome.signature, 8)} · devnet`}
-      </Text>
+      <View className="gap-3">
+        <ShellUiButton
+          icon="open-outline"
+          label={outcome.status === 'passed' ? 'See it on Solana Explorer' : 'See the rejection on Explorer'}
+          onPress={openExplorer}
+          variant="primary"
+        />
+        <ShellUiText className="text-center" selectable tone="faint" variant="data">
+          {`Transaction ${shortAddress(outcome.signature, 8)} · devnet`}
+        </ShellUiText>
+      </View>
 
       <View className="flex-row gap-3">
-        <Button className="flex-1" onPress={() => router.replace(reportHref(outcome.mint))} variant="outline">
-          Back to the report
-        </Button>
+        <ShellUiButton grow label="Back to the report" onPress={() => router.replace(reportHref(outcome.mint))} />
         {outcome.status === 'passed' && outcome.side === 'buy' ? (
-          <Button className="flex-1" onPress={() => router.replace(sellHref(outcome.mint))} variant="outline">
-            Guarded exit
-          </Button>
+          <ShellUiButton grow label="Guarded exit" onPress={() => router.replace(sellHref(outcome.mint))} />
         ) : (
-          <Button className="flex-1" onPress={() => router.replace(HOME_HREF)} variant="outline">
-            Try another token
-          </Button>
+          <ShellUiButton grow label="Try another token" onPress={() => router.replace(HOME_HREF)} />
         )}
       </View>
 
@@ -107,55 +108,66 @@ export function GuardFeatureResult({ signature }: { signature: string }) {
   )
 }
 
+/** A block of the result, set off from the one above by a hairline. */
+function Section({ children }: { children: ReactNode }) {
+  return <View className="gap-3 border-t border-border pt-5">{children}</View>
+}
+
 function Rejected({ outcome, rejection }: { outcome: TradeOutcome; rejection: Rejection }) {
   const { paid } = amounts(outcome)
+  // The refusal is felt once, when the chain's answer arrives; not when the record is opened again.
+  const [isNew] = useState(() => Date.now() - outcome.at < NEW_FOR_MS)
+
   return (
     <>
-      <View accessibilityRole="summary" className="gap-4 rounded-3xl bg-red-600 p-6">
-        <View className="flex-row items-center gap-3">
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-white/20">
-            <Ionicons color="#FFFFFF" name="hand-left" size={30} />
-          </View>
-          <Text className="flex-1 text-sm font-bold uppercase tracking-widest text-white/90">
+      <View accessibilityRole="summary" className="gap-5 pt-3">
+        <GuardUiSeal kind="refused" onLanded={isNew ? hapticRefused : undefined} />
+        {/* The words follow the seal: first the mark, then what it means. */}
+        <Animated.View entering={FadeIn.delay(SEAL_LANDS_MS - 80).duration(320)} style={{ gap: 12 }}>
+          <ShellUiText tone="danger" variant="label">
             {outcome.side === 'buy' ? 'The chain stopped this buy' : 'The chain stopped this sale'}
-          </Text>
-        </View>
-        <Text className="text-3xl font-bold leading-9 text-white">{rejection.headline}</Text>
-        <Text className="text-base leading-6 text-white/90">{rejection.detail}</Text>
+          </ShellUiText>
+          <ShellUiText variant="verdict">{rejection.headline}</ShellUiText>
+          <ShellUiText tone="muted">{rejection.detail}</ShellUiText>
+        </Animated.View>
       </View>
 
-      <Card className="gap-3 p-5">
-        <View className="flex-row items-center gap-2">
-          <Ionicons color="#059669" name="wallet" size={20} />
-          <Card.Title className="flex-1 text-lg font-bold">Your money did not move</Card.Title>
-        </View>
-        <GuardUiFact label={outcome.side === 'buy' ? 'You kept' : 'You still hold'} value={paid} />
-        <GuardUiFact label="Network fee paid" value={fee(outcome)} />
-        <Text className="text-sm leading-5 text-neutral-600 dark:text-neutral-300">
-          The swap and the check are one transaction. When the check fails, the swap is undone with it.
-        </Text>
-      </Card>
+      <Animated.View entering={FadeIn.delay(SEAL_LANDS_MS + 60).duration(320)} style={{ gap: 24 }}>
+        <Section>
+          <View className="flex-row items-center gap-2.5">
+            <View className="h-2 w-2 rounded-full bg-success" />
+            <ShellUiText className="flex-1" variant="title">
+              Your money did not move
+            </ShellUiText>
+          </View>
+          <GuardUiFact label={outcome.side === 'buy' ? 'You kept' : 'You still hold'} tone="success" value={paid} />
+          <GuardUiFact label="Network fee paid" value={fee(outcome)} />
+          <ShellUiText variant="small">
+            The swap and the check are one transaction. When the check fails, the swap is undone with it.
+          </ShellUiText>
+        </Section>
 
-      <Card className="gap-3 p-5">
-        <Card.Title className="text-lg font-bold">What the program said</Card.Title>
-        <GuardUiFact label="Rule" value={rejection.rule} />
-        <GuardUiFact
-          label="Stopped in"
-          value={outcome.error?.guard === 'end' ? 'guard_end, after the swap' : 'guard_begin, before the swap'}
-        />
-        <GuardUiFact label="Program error" value={`${outcome.error?.name} (${outcome.error?.code})`} />
-        <GuardUiFact
-          label="Figure from"
-          value={
-            rejection.source === 'both'
-              ? 'your balances on-chain, against the signed CoinGecko price'
-              : rejection.source === 'CoinGecko'
-                ? 'the signed CoinGecko snapshot'
-                : "the token's own account, read on-chain"
-          }
-        />
-        <GuardUiFact label="Guard program" value={shortAddress(GUARD_PROGRAM, 6)} />
-      </Card>
+        <Section>
+          <ShellUiText variant="label">What the program said</ShellUiText>
+          <GuardUiFact label="Rule" value={rejection.rule} />
+          <GuardUiFact
+            label="Stopped in"
+            value={outcome.error?.guard === 'end' ? 'guard_end, after the swap' : 'guard_begin, before the swap'}
+          />
+          <GuardUiFact label="Program error" value={`${outcome.error?.name} (${outcome.error?.code})`} />
+          <GuardUiFact
+            label="Figure from"
+            value={
+              rejection.source === 'both'
+                ? 'your balances on-chain, against the signed CoinGecko price'
+                : rejection.source === 'CoinGecko'
+                  ? 'the signed CoinGecko snapshot'
+                  : "the token's own account, read on-chain"
+            }
+          />
+          <GuardUiFact label="Guard program" value={shortAddress(GUARD_PROGRAM, 6)} />
+        </Section>
+      </Animated.View>
     </>
   )
 }

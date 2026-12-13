@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { cn } from 'heroui-native/utils'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { type GuardMode, setGuardMode, useGuardMode } from '@/features/guard/data-access/guard-mode'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
+import { palette } from '@/features/shell/util/palette'
 
 const MODES: { label: string; mode: GuardMode }[] = [
   { label: 'Judge mode', mode: 'judge' },
@@ -15,37 +17,47 @@ const EXPLAIN: Record<GuardMode, string> = {
   mainnet: 'Mainnet: view only. You see the report and a live Jupiter quote. Nothing is signed or sent.',
 }
 
-/** Says, on every screen that needs it, which world the app is acting in. */
+/** Says, on every screen that needs it, which world the app is acting in. A quiet note, never a call to action. */
 export function GuardUiModeBanner({ switchable = false }: { switchable?: boolean }) {
   const mode = useGuardMode()
 
   return (
-    <View className="gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950">
+    <View className="gap-3 border-t border-border pt-4">
       {switchable ? (
-        <View className="flex-row rounded-xl bg-white p-1 dark:bg-black">
+        <View className="flex-row rounded-lg bg-surface p-1">
           {MODES.map((item) => (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: mode === item.mode }}
-              className={cn('flex-1 items-center rounded-lg py-2', mode === item.mode && 'bg-sky-600')}
+              className={cn(
+                'min-h-10 flex-1 items-center justify-center rounded-md',
+                mode === item.mode && 'bg-accent',
+              )}
               key={item.mode}
               onPress={() => setGuardMode(item.mode)}
             >
-              <Text
-                className={cn(
-                  'font-semibold',
-                  mode === item.mode ? 'text-white' : 'text-neutral-600 dark:text-neutral-300',
-                )}
+              <ShellUiText
+                // The selected side is bone, so its text is ink.
+                className={cn('font-ui-medium', mode === item.mode && 'text-accent-foreground')}
+                tone={mode === item.mode ? 'foreground' : 'muted'}
+                variant="small"
               >
                 {item.label}
-              </Text>
+              </ShellUiText>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <View className="flex-row gap-2">
-        <Ionicons color="#0284C7" name={mode === 'judge' ? 'flask' : 'eye'} size={18} style={{ marginTop: 2 }} />
-        <Text className="flex-1 text-sm leading-5 text-sky-900 dark:text-sky-100">{EXPLAIN[mode]}</Text>
+      <View className="flex-row gap-2.5">
+        <Ionicons
+          color={palette.faint}
+          name={mode === 'judge' ? 'flask-outline' : 'eye-outline'}
+          size={16}
+          style={{ marginTop: 2 }}
+        />
+        <ShellUiText className="flex-1" variant="small">
+          {EXPLAIN[mode]}
+        </ShellUiText>
       </View>
     </View>
   )

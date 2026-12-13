@@ -3,3 +3,86 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/*
+ * Guarded's colours. One dark theme: ink, bone and three verdict colours. The verdict colours
+ * appear only where the app states a decision; everything else is ink, bone and hairlines.
+ *
+ * These are the component library's own variables, so its cards, buttons and fields follow.
+ * Code that cannot read CSS (SVG, the navigator) uses the same values from
+ * src/features/shell/util/palette.ts; tests/design-tokens.test.ts keeps the two equal.
+ */
+@layer theme {
+  :root {
+    /* The app runs in the dark theme only; every theme must still declare the same variables. */
+    @variant light {
+      --faint: #6b7280;
+    }
+
+    @variant dark {
+      --background: #0b100e;
+      --foreground: #ede8dc;
+
+      --surface: #121916;
+      --surface-foreground: var(--foreground);
+      --surface-secondary: #18201c;
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary: #1e2722;
+      --surface-tertiary-foreground: var(--foreground);
+
+      --overlay: #121916;
+      --overlay-foreground: var(--foreground);
+
+      --muted: #9ba39d;
+      --faint: #78817b;
+
+      --default: #1a221e;
+      --default-foreground: var(--foreground);
+
+      /* No brand colour: the main action is bone on ink. */
+      --accent: #ede8dc;
+      --accent-foreground: #0b100e;
+
+      --field-background: #121916;
+      --field-foreground: var(--foreground);
+      --field-placeholder: var(--faint);
+
+      /* Verdicts: passed, unknown, refused. */
+      --success: #35c28f;
+      --success-foreground: #0b100e;
+      --warning: #d9a441;
+      --warning-foreground: #0b100e;
+      --danger: #f0563a;
+      --danger-foreground: #0b100e;
+
+      --segment: #1e2722;
+      --segment-foreground: var(--foreground);
+
+      --border: #2a2f2c;
+      --separator: #3a403c;
+      --focus: var(--foreground);
+      --link: var(--foreground);
+
+      --surface-shadow: 0 0 0 1px #2a2f2c;
+      --overlay-shadow: 0 0 0 1px #2a2f2c;
+      --field-shadow: 0 0 0 1px #2a2f2c;
+    }
+  }
+}
+
+@theme inline static {
+  --color-faint: var(--faint);
+}
+
+/*
+ * Three voices. Spectral states a verdict, IBM Plex Sans is the interface, IBM Plex Mono is what
+ * came from the chain or from CoinGecko. Each weight is its own font file, so a weight is chosen
+ * by family and never with a font-weight class. The sizes live in shell-ui-text.tsx.
+ */
+@theme {
+  --font-verdict: 'Spectral_500Medium';
+  --font-ui: 'IBMPlexSans_400Regular';
+  --font-ui-medium: 'IBMPlexSans_500Medium';
+  --font-data: 'IBMPlexMono_400Regular';
+  --font-data-medium: 'IBMPlexMono_500Medium';
+}
