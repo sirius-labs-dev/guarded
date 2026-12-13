@@ -3,13 +3,14 @@ import { CLUSTERS, HttpError } from '../src/config.js';
 import { json, readJson, route } from '../src/http.js';
 import { isExpoPushToken } from '../src/push.js';
 import { getStore, type Watch } from '../src/store.js';
+import { defaultWatcherOptions } from '../src/watcher.js';
 
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(id);
 
 /**
  * POST /api/watch  { id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }
  * Replaces the tokens this installation wants a rug alarm for. `id` is a random string
- * the app makes up once; no wallet address is sent.
+ * the app makes up once; no wallet address is sent. The answer says what counts as a rug.
  */
 export const POST = route(async (request) => {
   const body = await readJson(request);
@@ -24,7 +25,9 @@ export const POST = route(async (request) => {
     return { cluster: w.cluster, mint: w.mint, symbol, quoteVault: w.quoteVault };
   });
   await getStore().put({ id: body.id, pushToken: body.pushToken, watches, updatedAt: Date.now() });
-  return json({ ok: true, watching: watches.length });
+  // What the watcher treats as a rug, so the app can say it in the same words.
+  const { liquidityDropPct, priceDropPct, windowMs } = defaultWatcherOptions();
+  return json({ ok: true, watching: watches.length, rules: { liquidityDropPct, priceDropPct, windowSec: windowMs / 1000 } });
 });
 
 /** DELETE /api/watch?id=<id>: forget this installation. */

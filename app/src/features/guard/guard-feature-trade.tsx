@@ -14,6 +14,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { BackendError } from '@/features/guard/data-access/backend'
 import { useGuardMode } from '@/features/guard/data-access/guard-mode'
+import { askForNotifications } from '@/features/guard/data-access/notify'
 import { claimFaucet, fetchQuote, isReady, type Side, useScenarios } from '@/features/guard/data-access/judge'
 import { prepareTrade, sendTrade, TradeProblem, type TradeStage } from '@/features/guard/data-access/trade'
 import { recordOutcome } from '@/features/guard/data-access/trade-history'
@@ -199,6 +200,10 @@ export function GuardFeatureTrade({ mint, side }: { mint: string; side: Side }) 
       }
       const outcome = await sendTrade(prepared, { client, onStage: setStage, signTransactions })
       recordOutcome(outcome)
+      if (outcome.status === 'passed' && side === 'buy') {
+        // The token is now watched for a rug: an alarm needs the notification permission.
+        void askForNotifications()
+      }
       void Haptics.notificationAsync(
         outcome.status === 'passed'
           ? Haptics.NotificationFeedbackType.Success

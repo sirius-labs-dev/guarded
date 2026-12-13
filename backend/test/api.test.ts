@@ -75,7 +75,7 @@ test('POST /api/watch registers tokens and GET /api/alerts reads the alarms', as
       ],
     }),
   );
-  assert.deepEqual(await ok.json(), { ok: true, watching: 2 });
+  assert.deepEqual(await ok.json(), { ok: true, watching: 2, rules: { liquidityDropPct: 25, priceDropPct: 40, windowSec: 300 } });
 
   const { getStore } = await import('../src/store.js');
   const [saved] = await getStore().list();

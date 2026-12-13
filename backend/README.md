@@ -21,7 +21,7 @@ The CoinGecko API key lives only here. The app never holds it and it is not in t
 | `GET /api/quote?mint=<token>&amount=<units in>&side=buy\|sell` | What the swap would get on the real token's mainnet market: Jupiter's live quote for a direct route, or CoinGecko's pool price when Jupiter cannot quote. With `scenario=<id>` instead of `mint`, the quote for that judge-mode scenario. |
 | `GET /api/scenarios` | Judge mode: the devnet mirror tokens, demo pools, demo quote token and the devnet attestor key. Public addresses only. |
 | `POST /api/faucet` | Judge mode, body `{ address }`: devnet SOL for fees (once per wallet) and demo quote tokens. |
-| `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. |
+| `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. The answer includes `rules`: the falls the watcher treats as a rug. |
 | `DELETE /api/watch?id=<id>` | Forgets the installation. |
 | `GET /api/alerts?id=<id>[&since=<ms>]` | The alarms raised for this installation. |
 

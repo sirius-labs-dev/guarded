@@ -6,7 +6,9 @@ import { useToast } from 'heroui-native/toast'
 import { useEffect, useMemo } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
+import { unwatchToken, useWatched, watchToken } from '@/features/guard/data-access/alarms'
 import { BackendError } from '@/features/guard/data-access/backend'
+import { askForNotifications } from '@/features/guard/data-access/notify'
 import { rememberToken } from '@/features/guard/data-access/recent-tokens'
 import type { CheckStatus, Report, ReportCheck } from '@/features/guard/data-access/report-types'
 import { useReport } from '@/features/guard/data-access/use-report'
@@ -138,6 +140,8 @@ function ReportBody({ report }: { report: Report }) {
 
       <GuardFeatureReportAction evaluation={evaluation} report={report} />
 
+      <WatchToggle report={report} />
+
       <Card className="gap-3 p-5">
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
@@ -230,6 +234,31 @@ function ReportBody({ report }: { report: Report }) {
 }
 
 const DOT: Record<CheckStatus, string> = { danger: '#DC2626', ok: '#059669', unknown: '#9CA3AF', warn: '#D97706' }
+
+/** Adds the token to the rug alarm, or takes it off. */
+function WatchToggle({ report }: { report: Report }) {
+  const { tintColor } = useTheme()
+  const watching = useWatched().some((token) => token.mint === report.mint)
+  if (!report.guardable) {
+    return null
+  }
+  return (
+    <Button
+      onPress={() => {
+        if (watching) {
+          unwatchToken(report.mint)
+        } else {
+          watchToken({ imageUrl: report.imageUrl, mint: report.mint, name: report.name, symbol: report.symbol })
+          void askForNotifications()
+        }
+      }}
+      variant="outline"
+    >
+      <Ionicons color={tintColor} name={watching ? 'notifications' : 'notifications-outline'} size={18} />
+      <Button.Label>{watching ? 'Alarm is on · tap to stop' : 'Alarm me if this rugs'}</Button.Label>
+    </Button>
+  )
+}
 
 function InfoRow({ check }: { check: ReportCheck }) {
   return (
