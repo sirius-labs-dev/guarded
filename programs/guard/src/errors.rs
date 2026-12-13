@@ -75,4 +75,10 @@ pub enum GuardError {
     InvalidRules, // 6028
     #[msg("Arithmetic overflow")]
     MathOverflow, // 6029
+
+    // ---- added after the first build; appended so earlier codes keep their numbers ----
+    #[msg("The swap did not go through the pool whose liquidity was checked")]
+    SwapBypassedPool, // 6030
+    #[msg("Exit price is too far below the attested CoinGecko price")]
+    ExitPriceTooLow, // 6031
 }

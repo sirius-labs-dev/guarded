@@ -65,6 +65,7 @@ const DEFAULT_RULES = {
   minPoolAgeSecs: DAY,
   maxTop10Bps: 5_000,
   maxPriceDeviationBps: 500,
+  maxExitSlippageBps: 1_500,
 };
 
 type Token = {
@@ -132,6 +133,23 @@ async function createToken(
     Keypair.generate(),
   );
   return { mint, programId, poolAuthority, baseVault, quoteVault, userBase };
+}
+
+/** Two token accounts that pass every vault check but are not the pool the swap uses. */
+async function createDecoyVaults(token: Token, quoteSol: bigint, baseAmount = 0n) {
+  const authority = Keypair.generate();
+  const baseVault = await createAccount(connection, payer, token.mint, authority.publicKey, Keypair.generate(), undefined, token.programId);
+  if (baseAmount > 0n) {
+    await sendAndConfirmTransaction(
+      connection,
+      new Transaction().add(
+        createTransferCheckedInstruction(token.baseVault, token.mint, baseVault, token.poolAuthority.publicKey, baseAmount, TOKEN_DECIMALS, [], token.programId),
+      ),
+      [payer, token.poolAuthority],
+    );
+  }
+  const quoteVault = await createWrappedNativeAccount(connection, payer, authority.publicKey, quoteSol * SOL, Keypair.generate());
+  return { authority, baseVault, quoteVault };
 }
 
 /** A Token-2022 mint with one extension and no mint or freeze authority. It has no pool. */
@@ -206,7 +224,7 @@ type BuyOptions = {
   swap?: TransactionInstruction[];
   withoutGuardEnd?: boolean;
   beginAccounts?: Partial<Record<'mint' | 'poolBaseVault' | 'poolQuoteVault' | 'userBaseAccount' | 'userQuoteAccount', PublicKey>>;
-  endAccounts?: Partial<Record<'userBaseAccount' | 'userQuoteAccount', PublicKey>>;
+  endAccounts?: Partial<Record<'userBaseAccount' | 'userQuoteAccount' | 'poolBaseVault' | 'poolQuoteVault', PublicKey>>;
   extraSigners?: Keypair[];
 };
 
@@ -254,8 +272,66 @@ async function guardBeginIx(token: Token, overrides: BuyOptions['beginAccounts']
 async function guardEndIx(token: Token, overrides: BuyOptions['endAccounts'] = {}) {
   return program.methods
     .guardEnd()
-    .accountsStrict({ rules, userBaseAccount: token.userBase, userQuoteAccount: userQuote, ...overrides })
+    .accountsStrict({
+      rules,
+      userBaseAccount: token.userBase,
+      userQuoteAccount: userQuote,
+      poolBaseVault: token.baseVault,
+      poolQuoteVault: token.quoteVault,
+      ...overrides,
+    })
     .instruction();
+}
+
+// ---- guarded exit (sell) ----
+
+type ExitOptions = Pick<BuyOptions, 'token' | 'attest' | 'expiresIn' | 'signer' | 'before'> & {
+  sell?: bigint;
+  proceeds?: bigint;
+  /** Replaces exit_end, to test mismatched begin/end pairs. */
+  closeWith?: TransactionInstruction[];
+};
+
+const SELL = 1_000_000_000n; // token units
+const FAIR_PROCEEDS = (SELL * PRICE_NUM) / PRICE_DEN;
+
+/** Stand-in for a sell: the user pays tokens into the pool, the pool pays wrapped SOL out. */
+function exitLeg(token: Token, sell: bigint, proceeds: bigint): TransactionInstruction[] {
+  return [
+    createTransferCheckedInstruction(token.userBase, token.mint, token.baseVault, user.publicKey, sell, TOKEN_DECIMALS, [], token.programId),
+    createTransferCheckedInstruction(token.quoteVault, NATIVE_MINT, userQuote, token.poolAuthority.publicKey, proceeds, 9),
+  ];
+}
+
+async function exitBeginIx(token: Token) {
+  return program.methods
+    .exitBegin()
+    .accountsStrict({
+      user: user.publicKey,
+      rules,
+      userBaseAccount: token.userBase,
+      userQuoteAccount: userQuote,
+      instructions: SYSVAR_INSTRUCTIONS_PUBKEY,
+    })
+    .instruction();
+}
+
+async function exitEndIx(token: Token) {
+  return program.methods
+    .exitEnd()
+    .accountsStrict({ rules, userBaseAccount: token.userBase, userQuoteAccount: userQuote })
+    .instruction();
+}
+
+/** One transaction: [Ed25519 verify] exit_begin [swap] exit_end. Returns the signature. */
+async function guardedExit(o: ExitOptions): Promise<string> {
+  const instructions = [
+    ...(o.before ?? [await attestationIx(o)]),
+    await exitBeginIx(o.token),
+    ...exitLeg(o.token, o.sell ?? SELL, o.proceeds ?? FAIR_PROCEEDS),
+    ...(o.closeWith ?? [await exitEndIx(o.token)]),
+  ];
+  return sendAndConfirmTransaction(connection, new Transaction().add(...instructions), [user, o.token.poolAuthority]);
 }
 
 /** One transaction: [Ed25519 verify] guard_begin [swap] guard_end. Returns the signature. */
@@ -347,7 +423,8 @@ describe('guard program', () => {
       assert.equal(account.minPoolAgeSecs, DAY);
       assert.equal(account.maxTop10Bps, 5_000);
       assert.equal(account.maxPriceDeviationBps, 500);
-      assert.isFalse(account.pending.active);
+      assert.equal(account.maxExitSlippageBps, 1_500);
+      assert.equal(account.pending.kind, 0);
       const info = await connection.getAccountInfo(rules);
       report.computeUnits['rules account bytes'] = info!.data.length;
     });
@@ -371,6 +448,7 @@ describe('guard program', () => {
         minPoolAgeSecs: 7,
         maxTop10Bps: 1_234,
         maxPriceDeviationBps: 42,
+        maxExitSlippageBps: 77,
       });
       const account = await program.account.rules.fetch(rules);
       assert.isTrue(account.attestor.equals(newAttestor));
@@ -378,6 +456,7 @@ describe('guard program', () => {
       assert.equal(account.minPoolAgeSecs, 7);
       assert.equal(account.maxTop10Bps, 1_234);
       assert.equal(account.maxPriceDeviationBps, 42);
+      assert.equal(account.maxExitSlippageBps, 77);
       await setRules();
     });
 
@@ -403,6 +482,7 @@ describe('guard program', () => {
 
     it('refuses out-of-range limits', async () => {
       await expectReject(setRules({ maxTop10Bps: 10_001 }), 'InvalidRules');
+      await expectReject(setRules({ maxExitSlippageBps: 10_001 }), 'InvalidRules');
     });
   });
 
@@ -413,7 +493,7 @@ describe('guard program', () => {
       const after = await balances(good);
       assert.equal(before.userQuote - after.userQuote, SPEND);
       assert.equal(after.userBase - before.userBase, FAIR_RECEIVE);
-      assert.isFalse((await program.account.rules.fetch(rules)).pending.active);
+      assert.equal((await program.account.rules.fetch(rules)).pending.kind, 0);
       const [begin, end] = await guardComputeUnits(signature);
       report.computeUnits['guard_begin'] = begin;
       report.computeUnits['guard_end'] = end;
@@ -482,6 +562,35 @@ describe('guard program', () => {
     it('InvalidPoolVault: vaults that belong to two different pools', async () => {
       const other = await createToken();
       await expectReject(guardedBuy({ token: good, beginAccounts: { poolQuoteVault: other.quoteVault } }), 'InvalidPoolVault');
+    });
+
+    it('SwapBypassedPool: liquidity checked on a deep pool, swap done in a shallow one', async () => {
+      const shallow = await createToken({ quoteReserveSol: 1n }); // below the 10 SOL minimum
+      const decoy = await createDecoyVaults(shallow, 20n);
+      const vaults = { poolBaseVault: decoy.baseVault, poolQuoteVault: decoy.quoteVault };
+      const before = await balances(shallow);
+      await expectReject(guardedBuy({ token: shallow, beginAccounts: vaults, endAccounts: vaults }), 'SwapBypassedPool');
+      assert.deepEqual(await balances(shallow), before, 'a rejected transaction must move no funds');
+    });
+
+    it('SwapBypassedPool: dust sent through the checked vaults does not count', async () => {
+      const shallow = await createToken({ quoteReserveSol: 1n });
+      const decoy = await createDecoyVaults(shallow, 20n, 1_000n);
+      const vaults = { poolBaseVault: decoy.baseVault, poolQuoteVault: decoy.quoteVault };
+      const dust = [
+        createTransferCheckedInstruction(userQuote, NATIVE_MINT, decoy.quoteVault, user.publicKey, 1_000n, 9),
+        createTransferCheckedInstruction(decoy.baseVault, shallow.mint, shallow.userBase, decoy.authority.publicKey, 1n, TOKEN_DECIMALS),
+      ];
+      await expectReject(
+        guardedBuy({
+          token: shallow,
+          beginAccounts: vaults,
+          endAccounts: vaults,
+          swap: [...swapLeg(shallow, SPEND, FAIR_RECEIVE), ...dust],
+          extraSigners: [shallow.poolAuthority, decoy.authority],
+        }),
+        'SwapBypassedPool',
+      );
     });
 
     it("InvalidPoolVault: the user's own accounts passed as vaults", async () => {
@@ -597,8 +706,76 @@ describe('guard program', () => {
     });
 
     it('leaves no guard state behind after rejects', async () => {
-      assert.isFalse((await program.account.rules.fetch(rules)).pending.active);
+      assert.equal((await program.account.rules.fetch(rules)).pending.kind, 0);
       await guardedBuy({ token: good }); // and a normal buy still works
+    });
+  });
+
+  describe('guarded exit (sell)', () => {
+    it('lets the user sell at the attested price', async () => {
+      const before = await balances(good);
+      const signature = await guardedExit({ token: good });
+      const after = await balances(good);
+      assert.equal(before.userBase - after.userBase, SELL);
+      assert.equal(after.userQuote - before.userQuote, FAIR_PROCEEDS);
+      assert.equal((await program.account.rules.fetch(rules)).pending.kind, 0);
+      const [begin, end] = await guardComputeUnits(signature);
+      report.computeUnits['exit_begin'] = begin;
+      report.computeUnits['exit_end'] = end;
+    });
+
+    it('lets a sell 10% below the attested price through (limit 15%)', async () => {
+      await guardedExit({ token: good, proceeds: (FAIR_PROCEEDS * 90n) / 100n });
+    });
+
+    it('never rejects a sell for being better than the attested price', async () => {
+      await guardedExit({ token: good, proceeds: FAIR_PROCEEDS * 2n });
+    });
+
+    it('ExitPriceTooLow: sell executed 40% below the attested price', async () => {
+      const before = await balances(good);
+      await expectReject(guardedExit({ token: good, proceeds: (FAIR_PROCEEDS * 60n) / 100n }), 'ExitPriceTooLow');
+      assert.deepEqual(await balances(good), before, 'a rejected transaction must move no funds');
+    });
+
+    it('does not block leaving a token that would fail the buy rules', async () => {
+      // Live mint authority and a pool far below the liquidity minimum: buying is
+      // rejected, but the user must always be able to get out.
+      const risky = await createToken({ keepMintAuthority: true, quoteReserveSol: 1n });
+      await mintTo(connection, payer, risky.mint, risky.userBase, payer, SELL);
+      await expectReject(guardedBuy({ token: risky }), 'MintAuthorityActive');
+      await guardedExit({ token: risky });
+      assert.equal((await balances(risky)).userBase, 0n);
+    });
+
+    it('BadAttestationSigner on exit', async () => {
+      await expectReject(guardedExit({ token: good, signer: Keypair.generate() }), 'BadAttestationSigner');
+    });
+
+    it('AttestationExpired on exit', async () => {
+      await expectReject(guardedExit({ token: good, expiresIn: -1 }), 'AttestationExpired');
+    });
+
+    it('AttestationMintMismatch on exit: attestation for a different token', async () => {
+      const other = await createToken();
+      await expectReject(guardedExit({ token: good, attest: { mint: other.mint } }), 'AttestationMintMismatch');
+    });
+
+    it('MissingEd25519Instruction on exit', async () => {
+      await expectReject(guardedExit({ token: good, before: [] }), 'MissingEd25519Instruction');
+    });
+
+    it('MissingGuardEnd: exit_begin without exit_end', async () => {
+      await expectReject(guardedExit({ token: good, closeWith: [] }), 'MissingGuardEnd');
+    });
+
+    it('MissingGuardEnd: exit_begin closed with guard_end instead of exit_end', async () => {
+      await expectReject(guardedExit({ token: good, closeWith: [await guardEndIx(good)] }), 'MissingGuardEnd');
+    });
+
+    it('GuardNotActive: exit_end without exit_begin', async () => {
+      const tx = new Transaction().add(await exitEndIx(good));
+      await expectReject(sendAndConfirmTransaction(connection, tx, [user]), 'GuardNotActive');
     });
   });
 });

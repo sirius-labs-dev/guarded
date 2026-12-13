@@ -20,22 +20,35 @@ pub struct Rules {
     pub min_pool_age_secs: u32,
     /// Maximum share held by the top 10 holders, in basis points.
     pub max_top10_bps: u16,
-    /// Maximum gap between executed and attested price, in basis points.
+    /// Maximum gap between executed and attested price on a buy, in basis points.
     pub max_price_deviation_bps: u16,
+    /// Guarded exit: how far below the attested price a sell may execute, in basis points.
+    pub max_exit_slippage_bps: u16,
     pub bump: u8,
-    /// Set by guard_begin, cleared by guard_end. It never outlives a transaction:
-    /// guard_begin refuses to run unless guard_end follows in the same transaction.
+    /// Set by guard_begin or exit_begin, cleared by the matching end instruction. It
+    /// never outlives a transaction: a begin refuses to run unless its end follows
+    /// in the same transaction.
     pub pending: Pending,
 }
 
+pub const PENDING_NONE: u8 = 0;
+pub const PENDING_BUY: u8 = 1;
+pub const PENDING_EXIT: u8 = 2;
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace)]
 pub struct Pending {
-    pub active: bool,
+    /// PENDING_NONE, PENDING_BUY or PENDING_EXIT.
+    pub kind: u8,
     pub user_base_account: Pubkey,
     pub user_quote_account: Pubkey,
+    /// The pool whose liquidity guard_begin checked. Unused for an exit.
+    pub pool_base_vault: Pubkey,
+    pub pool_quote_vault: Pubkey,
     /// Balances before the swap.
     pub pre_base: u64,
     pub pre_quote: u64,
+    pub pre_vault_base: u64,
+    pub pre_vault_quote: u64,
     /// Attested CoinGecko price as a fraction: `price_num` quote units buy `price_den` token units.
     pub price_num: u64,
     pub price_den: u64,
@@ -49,4 +62,5 @@ pub struct RulesParams {
     pub min_pool_age_secs: u32,
     pub max_top10_bps: u16,
     pub max_price_deviation_bps: u16,
+    pub max_exit_slippage_bps: u16,
 }
