@@ -16,7 +16,7 @@ More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-d
 
 - The guard program is **live on devnet**. It is not on mainnet.
 - The app runs on an Android emulator against a locally running backend, with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet: see [docs/e2e-devnet.md](docs/e2e-devnet.md).
-- **Not done yet:** the backend is not deployed to a public host, and no release APK is published. Until then, run it from source as described under "Run it".
+- **Not done yet:** the backend is not deployed to a public host, and no release APK is published. Until then, run it from source as described under "Run it". [render.yaml](render.yaml) describes the hosting that is planned: one free instance that runs the API and the rug-alarm watcher together.
 
 ## Judge mode: devnet mirror token
 
@@ -90,8 +90,7 @@ Needs Node 22 or newer, an Android emulator or phone, and a CoinGecko API key (t
 cd backend
 npm install
 cp .env.example .env.local   # fill in the CoinGecko key and an attestor key
-npm run dev                  # the API on http://localhost:8787
-npm run watcher              # the rug alarm, in a second terminal
+npm start                    # the API and the rug-alarm watcher on http://localhost:8787
 ```
 
 The judge faucet also needs the operator key that created the devnet mirror tokens (`JUDGE_OPERATOR_SECRET`); without it the faucet is off and a wallet needs its own devnet SOL and dSOL. `npm run judge:setup` (repository root) creates a set of mirrors and pools of your own; see [backend/README.md](backend/README.md).
@@ -137,6 +136,7 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 - Single-pool, SOL-quoted routes only. A token whose only market is a bonding curve cannot be bought through the guard.
 - CoinGecko's pool price and a real fill can differ by a few percent within a minute on a fast-moving token, so a tight price limit will sometimes reject an honest buy. The app shows the gap before you sign.
 - Rug alarms arrive while the app is running: it asks the backend every 10 seconds and raises the notification itself. There is no push service, so a closed app gets no alarm.
+- The backend is written for one free host instance that sleeps when nobody uses it. The first request after a pause can take about a minute (the app waits and says so), and the rug-alarm watcher only runs while that instance is awake, so a fall that happens while it sleeps is not noticed.
 - In judge mode the rug that sets off an alarm is staged: the demo operator pulls liquidity out of a demo pool (`npm run judge:rug`).
 - A real QR code has not been scanned on the emulator; the scanner screen and its permission flow were checked.
 
@@ -150,5 +150,8 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 | `programs/demo-swap/` | The devnet swap leg. |
 | `scripts/` | Deploy, devnet checks, judge-mode setup. |
 | `docs/` | Program write-up, CoinGecko notes, the end-to-end run and screenshots. |
+| `render.yaml` | How the backend is hosted: one free instance (not deployed yet). |
+
+Licensed under the [MIT License](LICENSE).
 
 Token and market data by [CoinGecko API](https://www.coingecko.com/en/api).

@@ -1,0 +1,32 @@
+# Hosting for the Guarded backend on Render (https://render.com/docs/blueprint-spec).
+#
+# One free web service runs the API and the rug-alarm watcher in the same process
+# (backend/src/server.ts), so no database or second service is needed.
+#
+# What a free instance means, and how the code deals with it:
+#   - It sleeps after 15 minutes without a request and takes about a minute to wake.
+#     The app waits for the first answer and says so on screen.
+#   - Its disk is not kept. The alarm registrations are forgotten at every restart;
+#     the app notices (GET /api/alerts answers "registered": false) and sends them again.
+#
+# The three secrets are asked for when the service is created. They are never in this
+# repository: see backend/.env.example for what each one is.
+services:
+  - type: web
+    name: guarded-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.13.1
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: ATTESTOR_SECRET_DEVNET
+        sync: false
+      - key: JUDGE_OPERATOR_SECRET
+        sync: false
