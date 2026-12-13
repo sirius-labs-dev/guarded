@@ -13,6 +13,8 @@ const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
  * `secondary` is every other action (an outline).
  */
 export function ShellUiButton({
+  accessibilityLabel,
+  compact = false,
   disabled = false,
   grow = false,
   icon,
@@ -20,6 +22,9 @@ export function ShellUiButton({
   onPress,
   variant = 'secondary',
 }: {
+  accessibilityLabel?: string
+  /** A smaller button, for an action that sits in a row beside something else. */
+  compact?: boolean
   disabled?: boolean
   /** Take an equal share of a row. */
   grow?: boolean
@@ -42,23 +47,27 @@ export function ShellUiButton({
       }}
     >
       <Pressable
+        accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
         className={cn(
-          'min-h-12 flex-row items-center justify-center gap-2 rounded-lg px-4 py-3',
+          'flex-row items-center justify-center gap-2 rounded-lg',
+          compact ? 'min-h-9 px-3 py-1.5' : 'min-h-12 px-4 py-3',
           primary ? 'bg-accent' : 'border border-separator',
           disabled && 'opacity-50',
         )}
         disabled={disabled}
         onPress={onPress}
         onPressIn={() => setPressed(true)}
+        hitSlop={compact ? 6 : undefined}
         onPressOut={() => setPressed(false)}
         pressRetentionOffset={12}
       >
         {icon ? <Ionicons color={primary ? palette.background : palette.foreground} name={icon} size={18} /> : null}
         <Text
           className={cn(
-            'font-ui-medium text-center text-[15px] leading-[22px]',
+            'font-ui-medium text-center',
+            compact ? 'text-[13px] leading-[19px]' : 'text-[15px] leading-[22px]',
             primary ? 'text-accent-foreground' : 'text-foreground',
           )}
         >

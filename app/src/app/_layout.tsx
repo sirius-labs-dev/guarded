@@ -55,7 +55,7 @@ export default function Layout() {
 }
 
 function AppTabs() {
-  const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
+  const { backgroundColor, mutedColor, tintColor } = useTheme()
   const unseenAlerts = useUnseenAlerts()
 
   return (
@@ -71,7 +71,7 @@ function AppTabs() {
           tabBarLabelStyle: { fontFamily: fonts.uiMedium, fontSize: 11 },
           tabBarStyle: {
             backgroundColor,
-            borderTopColor: isDark ? palette.border : '#E5E7EB',
+            borderTopColor: palette.border,
           },
         }}
       >

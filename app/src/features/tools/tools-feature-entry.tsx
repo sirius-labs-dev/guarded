@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Link } from 'expo-router'
-import { Card } from 'heroui-native/card'
+import { useRouter } from 'expo-router'
 import type { ComponentProps } from 'react'
-import { Pressable, View } from 'react-native'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+import { ShellUiRow } from '@/features/shell/ui/shell-ui-row'
+import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
+import { palette } from '@/features/shell/util/palette'
 
 type ToolIcon = ComponentProps<typeof Ionicons>['name']
 type ToolItem = {
@@ -29,24 +30,24 @@ const toolItems = [
 ] as const satisfies readonly ToolItem[]
 
 export function ToolsFeatureEntry() {
-  const { tintColor } = useTheme()
+  const router = useRouter()
 
   return (
     <ShellUiPage>
-      {toolItems.map((item) => (
-        <Link asChild href={item.href} key={item.id}>
-          <Pressable accessibilityRole="button">
-            <Card className="gap-2 p-5">
-              <View className="flex-row items-center gap-2">
-                <Ionicons color={tintColor} name={item.icon} size={22} />
-                <Card.Title className="flex-1 text-xl font-bold">{item.title}</Card.Title>
-                <Ionicons color={tintColor} name="chevron-forward" size={18} />
-              </View>
-              <Card.Description className="leading-relaxed">{item.description}</Card.Description>
-            </Card>
-          </Pressable>
-        </Link>
-      ))}
+      <ShellUiSection className="gap-1" first label="Developer tools">
+        {toolItems.map((item, index) => (
+          <ShellUiRow
+            accessibilityLabel={item.title}
+            first={index === 0}
+            key={item.id}
+            leading={<Ionicons color={palette.muted} name={item.icon} size={20} />}
+            onPress={() => router.push(item.href)}
+          >
+            <ShellUiText className="font-ui-medium">{item.title}</ShellUiText>
+            <ShellUiText variant="small">{item.description}</ShellUiText>
+          </ShellUiRow>
+        ))}
+      </ShellUiSection>
     </ShellUiPage>
   )
 }

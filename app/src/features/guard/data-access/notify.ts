@@ -6,6 +6,7 @@ import { AndroidImportance } from 'expo-notifications'
 import { Platform } from 'react-native'
 
 import type { AlarmAlert } from '@/features/guard/util/watches'
+import { palette } from '@/features/shell/util/palette'
 
 const CHANNEL = 'rug-alarms'
 
@@ -27,7 +28,7 @@ function ensureChannel() {
   channelReady ??= Notifications.setNotificationChannelAsync(CHANNEL, {
     description: 'A token you hold or watch lost liquidity or price sharply.',
     importance: AndroidImportance.MAX,
-    lightColor: '#DC2626',
+    lightColor: palette.danger,
     name: 'Rug alarms',
     vibrationPattern: [0, 300, 150, 300],
   }).catch(() => undefined)
@@ -58,7 +59,7 @@ export async function showAlarm(alert: AlarmAlert) {
   await Notifications.scheduleNotificationAsync({
     content: {
       body: alert.body,
-      color: '#DC2626',
+      color: palette.danger,
       data: { cluster: alert.cluster, kind: alert.kind, mint: alert.mint },
       title: alert.title,
     },

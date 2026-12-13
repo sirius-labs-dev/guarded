@@ -1,15 +1,10 @@
-import { Alert } from 'heroui-native'
-
+import { ShellUiNote } from '@/features/shell/ui/shell-ui-note'
 import type { ToolsActionStatus } from '@/features/tools/ui/tools-ui-action-card'
 
 export function ToolsUiStatusAlert({ description, status, title }: ToolsActionStatus) {
   return (
-    <Alert status={status}>
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>{title}</Alert.Title>
-        <Alert.Description>{description}</Alert.Description>
-      </Alert.Content>
-    </Alert>
+    <ShellUiNote title={title} tone={status}>
+      {description}
+    </ShellUiNote>
   )
 }

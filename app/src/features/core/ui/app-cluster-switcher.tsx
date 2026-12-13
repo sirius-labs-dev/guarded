@@ -1,12 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
-import { Chip } from 'heroui-native/chip'
-import { Description } from 'heroui-native/description'
-import { Label } from 'heroui-native/label'
 import { cn } from 'heroui-native/utils'
 import { Pressable, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { ShellUiText, type ShellUiTextTone } from '@/features/shell/ui/shell-ui-text'
 
 export function AppClusterSwitcher({
   onSelectCluster,
@@ -19,71 +16,44 @@ export function AppClusterSwitcher({
   const selectedId = selectedClusterId ?? activeCluster.id
 
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       {clusters.map((cluster) => {
         const isActive = activeCluster.id === cluster.id
         const isSelected = selectedId === cluster.id
+        const status: { label: string; tone: ShellUiTextTone } = isActive
+          ? { label: 'Active', tone: 'success' }
+          : cluster.isEnabled
+            ? { label: 'Ready', tone: 'muted' }
+            : { label: 'Disabled', tone: 'warning' }
 
         return (
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
             className={cn(
-              'w-full flex-row items-center justify-between gap-3 rounded-2xl border px-4 py-3',
-              isSelected
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
-                : 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-black',
+              'min-h-12 flex-row items-center justify-between gap-3 rounded-lg border px-4 py-3 active:opacity-70',
+              isSelected ? 'border-foreground' : 'border-border',
             )}
             key={cluster.id}
             onPress={() => {
               onSelectCluster?.(cluster.id)
-
               if (cluster.isEnabled) {
                 setCluster(cluster.id)
               }
             }}
           >
-            <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-2">
-                <Label
-                  className={cn(
-                    'text-base font-semibold',
-                    isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-neutral-900 dark:text-white',
-                  )}
-                >
-                  {cluster.label}
-                </Label>
-                {isActive ? <Ionicons color="#22C55E" name="checkmark-circle" size={16} /> : null}
-              </View>
-              <Description>{cluster.url || 'No RPC URL configured.'}</Description>
+            <View className="flex-1 gap-0.5">
+              <ShellUiText className="font-ui-medium">{cluster.label}</ShellUiText>
+              <ShellUiText numberOfLines={1} tone="faint" variant="data">
+                {cluster.url || 'No RPC URL configured.'}
+              </ShellUiText>
             </View>
-            <ClusterStatusChip isActive={isActive} isEnabled={cluster.isEnabled} />
+            <ShellUiText tone={status.tone} variant="label">
+              {status.label}
+            </ShellUiText>
           </Pressable>
         )
       })}
     </View>
-  )
-}
-
-function ClusterStatusChip({ isActive, isEnabled }: { isActive: boolean; isEnabled: boolean }) {
-  if (isActive) {
-    return (
-      <Chip color="success" size="sm" variant="soft">
-        Active
-      </Chip>
-    )
-  }
-
-  if (isEnabled) {
-    return (
-      <Chip color="default" size="sm" variant="soft">
-        Ready
-      </Chip>
-    )
-  }
-
-  return (
-    <Chip color="warning" size="sm" variant="soft">
-      Disabled
-    </Chip>
   )
 }

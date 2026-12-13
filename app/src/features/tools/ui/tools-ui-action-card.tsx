@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from 'react'
-import { View } from 'react-native'
-import { Button } from 'heroui-native/button'
-import { Card } from 'heroui-native/card'
-import { Input } from 'heroui-native/input'
 
-import { formatError } from '@/features/wallet/util/format-error'
+import { ShellUiButton } from '@/features/shell/ui/shell-ui-button'
+import { ShellUiField } from '@/features/shell/ui/shell-ui-field'
+import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
 import { ToolsUiStatusAlert } from '@/features/tools/ui/tools-ui-status-alert'
+import { formatError } from '@/features/wallet/util/format-error'
 
 export type ToolsActionStatus = {
   description: string
@@ -35,39 +35,38 @@ export function ToolsUiActionCard({
   const submitDisabled = !text.trim() || isLoading
 
   return (
-    <Card className="w-full gap-3 p-4">
-      <Card.Body className="gap-4">
-        <View className="gap-1">
-          <Card.Title className="text-xl font-bold">{title}</Card.Title>
-          <Card.Description className="leading-relaxed">{description}</Card.Description>
-        </View>
-        {renderExtra?.(text)}
-        <Input autoCapitalize="none" editable={!isLoading} onChangeText={setText} placeholder="Text" value={text} />
-        {status ? <ToolsUiStatusAlert {...status} /> : null}
-        <Button
-          isDisabled={submitDisabled}
-          variant="outline"
-          onPress={async () => {
-            const value = text.trim()
-            if (!value || isLoading) {
-              return
-            }
+    <ShellUiSection label={title}>
+      <ShellUiText variant="small">{description}</ShellUiText>
+      {renderExtra?.(text)}
+      <ShellUiField
+        accessibilityLabel={`${title} text`}
+        editable={!isLoading}
+        onChangeText={setText}
+        placeholder="Text"
+        value={text}
+      />
+      {status ? <ToolsUiStatusAlert {...status} /> : null}
+      <ShellUiButton
+        disabled={submitDisabled}
+        label={isLoading ? 'Working…' : actionLabel}
+        onPress={() => {
+          const value = text.trim()
+          if (!value || isLoading) {
+            return
+          }
 
-            try {
-              setStatus(null)
-              setStatus(await onSubmit(value))
-            } catch (error) {
+          setStatus(null)
+          onSubmit(value)
+            .then(setStatus)
+            .catch((error: unknown) => {
               setStatus({
                 description: formatError(error),
                 status: 'danger',
                 title: `${title} failed`,
               })
-            }
-          }}
-        >
-          {isLoading ? 'Working...' : actionLabel}
-        </Button>
-      </Card.Body>
-    </Card>
+            })
+        }}
+      />
+    </ShellUiSection>
   )
 }

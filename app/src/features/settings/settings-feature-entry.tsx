@@ -1,38 +1,46 @@
-import Constants from 'expo-constants'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Link } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { Pressable, Text, View } from 'react-native'
+import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { GUARD_PROGRAM } from '@/features/guard/data-access/guard-program'
+import { GuardUiAttribution } from '@/features/guard/ui/guard-ui-attribution'
+import { GuardUiFact } from '@/features/guard/ui/guard-ui-fact'
+import { shortAddress } from '@/features/guard/util/format'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
-import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
+import { ShellUiRow } from '@/features/shell/ui/shell-ui-row'
+import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
+import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
+import { palette } from '@/features/shell/util/palette'
+
 import packageJson from '../../../package.json'
 
 export function SettingsFeatureEntry() {
-  const { tintColor } = useTheme()
+  const router = useRouter()
+  const { cluster } = useAppCluster()
   const appName = Constants.expoConfig?.name ?? 'Guarded'
   // The app's own version (app.json), as built into the APK; package.json's is the template's placeholder.
   const appVersion = Constants.expoConfig?.version ?? packageJson.version
 
   return (
-    <ShellUiPage contentContainerClassName="justify-between">
-      <View className="gap-6">
-        <Link asChild href="/settings/cluster">
-          <Pressable accessibilityRole="button">
-            <Card className="gap-2 p-5">
-              <View className="flex-row items-center gap-2">
-                <Ionicons color={tintColor} name="server-outline" size={22} />
-                <Card.Title className="flex-1 text-xl font-bold">Cluster</Card.Title>
-                <Ionicons color={tintColor} name="chevron-forward" size={18} />
-              </View>
-              <Card.Description className="leading-relaxed">RPC and wallet authorization target.</Card.Description>
-            </Card>
-          </Pressable>
-        </Link>
-        <ShellUiThemeSwitcher />
-      </View>
-      <Text className="w-full py-3 text-center text-muted">{`${appName} v${appVersion}`}</Text>
+    <ShellUiPage>
+      <ShellUiSection className="gap-1" first label="Network">
+        <ShellUiRow
+          accessibilityLabel="Cluster settings"
+          first
+          leading={<Ionicons color={palette.muted} name="server-outline" size={20} />}
+          onPress={() => router.push('/settings/cluster')}
+        >
+          <ShellUiText className="font-ui-medium">{`Cluster · ${cluster.label}`}</ShellUiText>
+          <ShellUiText variant="small">RPC and wallet authorization target.</ShellUiText>
+        </ShellUiRow>
+      </ShellUiSection>
+
+      <ShellUiSection label="About">
+        <GuardUiFact label="App" value={`${appName} v${appVersion}`} />
+        <GuardUiFact label="Guard program, devnet" value={shortAddress(GUARD_PROGRAM, 6)} />
+        <GuardUiAttribution text="Token data by CoinGecko API" />
+      </ShellUiSection>
     </ShellUiPage>
   )
 }
