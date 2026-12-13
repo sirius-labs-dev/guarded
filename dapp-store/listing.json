@@ -26,8 +26,8 @@
     ]
   },
   "release": {
-    "version_name": "1.0.0",
-    "version_code": 1,
+    "version_name": "1.1.0",
+    "version_code": 2,
     "signing_certificate_sha256": "159682bf4b57647d678909eb9df342cce49cb07ef69f842b5e1c8d74a01bdc22",
     "whats_new": "First release: CoinGecko risk reports, guarded buys and exits on devnet, the rug alarm, and Seeker Genesis Token recognition.",
     "reviewer_notes": "No account is needed. Open Guarded, pick one of the four prepared tokens, connect a wallet (devnet) and tap \"Get test funds\" on the buy screen. \"Healthy token\" passes; the other three are stopped on-chain, each by a different rule."
