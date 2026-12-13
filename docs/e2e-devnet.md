@@ -144,6 +144,8 @@ The redesigned app was then built as a release (version 1.1.0, version code 2, `
 - **Rug alarm and guarded exit:** the operator pulled 60% of the demo pool's liquidity ([`2w9n4Hyf…sdRsHXYc`](https://explorer.solana.com/tx/2w9n4HyfvfwYUsFWWeH8mjiFmFXfQR4i7dRhfCHQCVS2yHnH2qUUNHLdA9XJVmChkVrTZwBmAozpXwUBsdRsHXYc?cluster=devnet)); the alarm was in the app and in Android's notifications about 15 seconds later. The guarded exit started from the alarm sold the position for 0.0996 dSOL. [`5dCb91Q8…UAAs4aQv`](https://explorer.solana.com/tx/5dCb91Q8o7VtB5Q4yL2WTk4pM32HESxNfmrfi66ntaTWGBAU56yhE8s7uiJFM7jjdBf3SE7btm2po1r2UAAs4aQv?cluster=devnet) The pool was restored afterwards: [`5HGruWjw…QY5GqdNA`](https://explorer.solana.com/tx/5HGruWjwXNTTniciKkWH5tKhTLgM3gBiZk4xZnhB2P35Rnepj9UebXTgBbWCYZTdMTXAPFWtnGrgLSG9QY5GqdNA?cluster=devnet).
 - Settings shows "Guarded v1.1.0". The app wrote no error to the system log.
 
+That signed file is the one in the [1.1.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0) (SHA-256 `2209bbfac2c3bdd800bd1d17f1a8d7ef7b0e6c6ad632c859170f3dda4c12a0e5`).
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.

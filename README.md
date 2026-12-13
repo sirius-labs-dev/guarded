@@ -17,8 +17,7 @@ More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-d
 - The guard program is **live on devnet**. It is not on mainnet.
 - The backend is **live** at `https://guarded-api.onrender.com` ([health](https://guarded-api.onrender.com/api/health)): one free Render instance that runs the API and the rug-alarm watcher together, as [render.yaml](render.yaml) describes. It holds the CoinGecko key; the app holds none.
 - The app runs on an Android emulator with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet against a backend on the developer's machine; a report, a guarded buy and an on-chain rejection were run again against the public backend. See [docs/e2e-devnet.md](docs/e2e-devnet.md).
-- The **release APK is published**: [Guarded 1.0.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0) ([download](https://github.com/sirius-labs-dev/guarded/releases/download/v1.0.0/guarded-1.0.0.apk), 93 MB, for arm64 phones and x86_64 emulators). A release build was run on a clean emulator with nothing but Fake Wallet installed, against the public backend: test funds from the faucet, a guarded buy, an on-chain rejection, the rug alarm and a guarded exit. See section 7 of [docs/e2e-devnet.md](docs/e2e-devnet.md).
-- The interface was redrawn on 13 December (one dark theme; the screenshots here show it) and run end to end again, as a debug build and as the release build 1.1.0 on the clean emulator: sections 8 and 9 of [docs/e2e-devnet.md](docs/e2e-devnet.md). The published APK 1.0.0 still has the earlier look.
+- The **release APK is published**: [Guarded 1.1.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0) ([download](https://github.com/sirius-labs-dev/guarded/releases/download/v1.1.0/guarded-1.1.0.apk), 93 MB, for arm64 phones and x86_64 emulators). It is the redrawn interface the screenshots here show. That file was run on a clean emulator with nothing but Fake Wallet installed, against the public backend: test funds from the faucet, a guarded buy, an on-chain rejection, the rug alarm and a guarded exit. See section 9 of [docs/e2e-devnet.md](docs/e2e-devnet.md); sections 7 and 8 cover the earlier 1.0.0 and the debug build of the redesign.
 
 ## Judge mode: devnet mirror token
 
@@ -126,13 +125,13 @@ What this check is and is not:
 
 The Android package name is `io.github.siriuslabsdev.guarded`, in the app and in the listing; it cannot be changed once the app exists in the portal. The release signing key exists and is kept outside this repository.
 
-Still open on 13 Dec 2026, as the check reports them: the support and contact email addresses and the publisher type. The signed release APK exists ([1.0.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0)); `npm run store:check -- --apk <file>` checks it against the listing, the signing certificate included.
+Still open on 13 Dec 2026, as the check reports them: the support and contact email addresses and the publisher type. The signed release APK exists ([1.1.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0)); `npm run store:check -- --apk <file>` checks it against the listing, the signing certificate included.
 
 After that, **the one step left is the submission itself**: a publisher profile with an identity check at publish.solanamobile.com, a wallet with real SOL on mainnet to mint the app's NFT, and the upload of the signed APK. That costs real SOL and has not been done. The official publishing CLI (`@solana-mobile/dapp-store-cli` 1.0.1) has no configuration file and no dry run: it only publishes a new version of an app that already exists in the portal, so there was nothing of it to run. Details: [`dapp-store/README.md`](dapp-store/README.md).
 
 ## Run it
 
-**The quick way: install the release APK.** Download [`guarded-1.0.0.apk`](https://github.com/sirius-labs-dev/guarded/releases/download/v1.0.0/guarded-1.0.0.apk) from the [1.0.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0) and install it: on a phone, allow installs from unknown sources and open the file; on an emulator, `adb install guarded-1.0.0.apk`. It contains `arm64-v8a` and `x86_64`. Add a wallet (step 2 below) and go on from "Then". If the backend is asleep, the first screen says "Waking the server" for about 20 to 30 seconds.
+**The quick way: install the release APK.** Download [`guarded-1.1.0.apk`](https://github.com/sirius-labs-dev/guarded/releases/download/v1.1.0/guarded-1.1.0.apk) from the [1.1.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0) and install it: on a phone, allow installs from unknown sources and open the file; on an emulator, `adb install guarded-1.1.0.apk`. It contains `arm64-v8a` and `x86_64`. Add a wallet (step 2 below) and go on from "Then". If the backend is asleep, the first screen says "Waking the server" for about 20 to 30 seconds.
 
 **From source.** Needs Node 22 or newer and an Android emulator or phone. The app talks to the public backend, so no CoinGecko key is needed to try it.
 
