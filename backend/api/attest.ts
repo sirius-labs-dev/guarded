@@ -2,6 +2,7 @@ import { attest } from '../src/attestor.js';
 import { isAddress } from '../src/base58.js';
 import { CLUSTERS, HttpError, type Cluster } from '../src/config.js';
 import { json, route } from '../src/http.js';
+import { COINGECKO_LIMIT } from '../src/limits.js';
 import { findScenario } from '../src/judge.js';
 
 /**
@@ -33,4 +34,4 @@ export const GET = route(async (_request, url) => {
   if (!isAddress(mint)) throw new HttpError(400, 'mint must be a Solana token address');
   if (pool !== undefined && !isAddress(pool)) throw new HttpError(400, 'pool must be a Solana address');
   return json(await attest({ mint, pool, cluster }));
-});
+}, COINGECKO_LIMIT);

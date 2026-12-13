@@ -8,7 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "tsx src/dev-server.ts",
+    "dev": "tsx src/server.ts",
+    "start": "tsx src/server.ts --watcher",
     "watcher": "tsx watcher/main.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"

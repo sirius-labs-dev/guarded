@@ -15,6 +15,7 @@ const { HttpError } = await import('../src/config.js');
 const judge = await import('../src/judge.js');
 const { applySkew, quote } = await import('../src/quote.js');
 const faucet = await import('../src/faucet.js');
+const { resetRequestLimits } = await import('../src/limits.js');
 const attest = await import('../api/attest.js');
 const quoteApi = await import('../api/quote.js');
 const scenarios = await import('../api/scenarios.js');
@@ -62,7 +63,47 @@ beforeEach(() => {
   clearCoinGeckoCache();
   clearSolanaCache();
   faucet.resetFaucetLimits();
+  resetRequestLimits();
+  delete process.env.FAUCET_DAILY_FIRST_CLAIMS;
+  delete process.env.FAUCET_CLAIMS_PER_IP_PER_DAY;
   judge.setRegistry(registry());
+});
+
+/**
+ * A devnet RPC for the faucet: an empty wallet, a funded faucet, and the faucet's history.
+ * `payers` names who paid for a transaction in that history; the faucet itself by default.
+ */
+function stubFaucetRpc(history: unknown = [], payers: Record<string, string> = {}) {
+  const sent: any[] = [];
+  globalThis.fetch = (async (_url: any, init: any) => {
+    const body = JSON.parse(init.body);
+    const result = (value: unknown) => Response.json({ jsonrpc: '2.0', id: 1, result: value });
+    if (body.method === 'getMultipleAccounts') return result({ value: [null, null, { lamports: 1_000_000_000, data: ['', 'base64'] }] });
+    if (body.method === 'getSignaturesForAddress') {
+      if (history === 'broken') return Response.json({ jsonrpc: '2.0', id: 1, error: { code: -32005, message: 'node is behind' } });
+      return result(history);
+    }
+    if (body.method === 'getTransaction') return result({ transaction: { message: { accountKeys: [payers[body.params[0]] ?? OPERATOR, address()] } } });
+    if (body.method === 'getLatestBlockhash') return result({ value: { blockhash: encodeBase58(randomBytes(32)), lastValidBlockHeight: 100 } });
+    if (body.method === 'sendTransaction') {
+      sent.push(body.params);
+      return result('5'.repeat(88));
+    }
+    if (body.method === 'getSignatureStatuses') return result({ value: [{ confirmationStatus: 'confirmed', err: null }] });
+    throw new Error(`unexpected ${body.method}`);
+  }) as typeof fetch;
+  return sent;
+}
+const claimFrom = (ip: string, wallet: string) =>
+  faucetApi.POST(new Request('http://localhost/api/faucet', { method: 'POST', body: JSON.stringify({ address: wallet }), headers: { 'x-forwarded-for': ip } }));
+const newWallet = async () => (await import('@solana/web3.js')).Keypair.generate().publicKey.toBase58();
+const nowSec = () => Math.floor(Date.now() / 1000);
+const firstClaim = (ageSec: number, over: Record<string, unknown> = {}) => ({
+  signature: encodeBase58(randomBytes(64)),
+  blockTime: nowSec() - ageSec,
+  err: null,
+  memo: `[${faucet.FIRST_CLAIM_MEMO.length}] ${faucet.FIRST_CLAIM_MEMO}`,
+  ...over,
 });
 
 test('a devnet snapshot names the mirror from the registry, whatever the request says', async () => {
@@ -168,20 +209,8 @@ test('POST /api/faucet sends one transaction signed by the operator and refuses 
   assert.equal((await faucetApi.POST(post({}))).status, 400);
   assert.equal((await faucetApi.POST(post({ address: 'nope' }))).status, 400);
 
-  const wallet = (await import('@solana/web3.js')).Keypair.generate().publicKey.toBase58();
-  const sent: any[] = [];
-  globalThis.fetch = (async (_url: any, init: any) => {
-    const body = JSON.parse(init.body);
-    const result = (value: unknown) => Response.json({ jsonrpc: '2.0', id: 1, result: value });
-    if (body.method === 'getMultipleAccounts') return result({ value: [null, null, { lamports: 1_000_000_000, data: ['', 'base64'] }] });
-    if (body.method === 'getLatestBlockhash') return result({ value: { blockhash: encodeBase58(randomBytes(32)), lastValidBlockHeight: 100 } });
-    if (body.method === 'sendTransaction') {
-      sent.push(body.params);
-      return result('5'.repeat(88));
-    }
-    if (body.method === 'getSignatureStatuses') return result({ value: [{ confirmationStatus: 'confirmed', err: null }] });
-    throw new Error(`unexpected ${body.method}`);
-  }) as typeof fetch;
+  const wallet = await newWallet();
+  const sent = stubFaucetRpc();
 
   const ok = await faucetApi.POST(post({ address: wallet }));
   assert.equal(ok.status, 200);
@@ -193,7 +222,9 @@ test('POST /api/faucet sends one transaction signed by the operator and refuses 
   const { Transaction } = await import('@solana/web3.js');
   const tx = Transaction.from(Buffer.from(sent[0][0], 'base64'));
   assert.equal(tx.feePayer!.toBase58(), OPERATOR);
-  assert.equal(tx.instructions.length, 3); // SOL transfer, token account, mint
+  assert.equal(tx.instructions.length, 4); // SOL transfer, token account, mint, memo
+  assert.equal(tx.instructions[3].programId.toBase58(), 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
+  assert.equal(tx.instructions[3].data.toString('utf8'), faucet.FIRST_CLAIM_MEMO);
   assert.ok(tx.verifySignatures());
   // The same wallet, straight away: refused before anything is sent.
   assert.equal((await faucetApi.POST(post({ address: wallet }))).status, 429);
@@ -207,4 +238,68 @@ test('POST /api/faucet sends one transaction signed by the operator and refuses 
   judge.setRegistry({ ...registry(), operator: address() });
   assert.equal((await faucetApi.POST(post({ address: Keypair.generate().publicKey.toBase58() }))).status, 503);
   assert.equal(sent.length, 1);
+});
+
+test('the faucet counts its own first claims of the last 24 hours from its history', () => {
+  const since = nowSec() - 86_400;
+  const page = [
+    firstClaim(60),
+    firstClaim(3_600, { blockTime: null }), // too new to carry a time: counts
+    firstClaim(7_200, { err: { InstructionError: [0, 'Custom'] } }), // failed: nothing was paid
+    firstClaim(9_000, { memo: '[22] guarded-faucet:top-up' }),
+    firstClaim(9_500, { memo: null }), // the operator's other transactions
+    firstClaim(80_000),
+    firstClaim(90_000), // older than a day
+    firstClaim(95_000),
+  ];
+  const all = faucet.findFirstClaims(page, since);
+  assert.deepEqual(all, { signatures: [page[0].signature, page[1].signature, page[5].signature], done: true });
+  assert.equal(faucet.findFirstClaims(page.slice(0, 6), since).done, false);
+});
+
+test('the faucet stops at its daily total, which is read from the chain', async () => {
+  // Six first claims in the last day, made by some earlier run of the backend.
+  const sent = stubFaucetRpc([...Array.from({ length: 6 }, (_, i) => firstClaim(600 * (i + 1))), firstClaim(100_000)]);
+  const refused = await claimFrom('198.51.100.1', await newWallet());
+  assert.equal(refused.status, 429);
+  assert.match((await refused.json()).error, /today/);
+  assert.equal(sent.length, 0);
+  // The limit is a setting.
+  process.env.FAUCET_DAILY_FIRST_CLAIMS = '7';
+  assert.equal((await claimFrom('198.51.100.2', await newWallet())).status, 200);
+  assert.equal(sent.length, 1);
+  // That claim is not in the stubbed history, but this process remembers it: 7 of 7 now.
+  assert.equal((await claimFrom('198.51.100.3', await newWallet())).status, 429);
+  assert.equal(sent.length, 1);
+});
+
+test('a memo written by someone else does not count against the faucet', async () => {
+  // Ten transactions that mention the faucet and carry its marker, paid for by a stranger.
+  const forged = Array.from({ length: 10 }, (_, i) => firstClaim(60 * (i + 1)));
+  const stranger = address();
+  const sent = stubFaucetRpc(forged, Object.fromEntries(forged.map((entry) => [entry.signature, stranger])));
+  assert.equal((await claimFrom('198.51.100.20', await newWallet())).status, 200);
+  assert.equal(sent.length, 1);
+  // A flood of them is more than the faucet will look up: it stops instead of guessing.
+  const flood = Array.from({ length: 60 }, (_, i) => firstClaim(60 * (i + 1)));
+  const none = stubFaucetRpc(flood, Object.fromEntries(flood.map((entry) => [entry.signature, stranger])));
+  assert.equal((await claimFrom('198.51.100.21', await newWallet())).status, 503);
+  assert.equal(none.length, 0);
+});
+
+test('the faucet pays nothing when it cannot read its history', async () => {
+  const sent = stubFaucetRpc('broken');
+  assert.equal((await claimFrom('198.51.100.4', await newWallet())).status, 502);
+  assert.equal(sent.length, 0);
+});
+
+test('one network address gets three faucet claims a day', async () => {
+  const sent = stubFaucetRpc();
+  for (let i = 0; i < 3; i++) assert.equal((await claimFrom('198.51.100.9', await newWallet())).status, 200);
+  const fourth = await claimFrom('198.51.100.9', await newWallet());
+  assert.equal(fourth.status, 429);
+  assert.match((await fourth.json()).error, /network/);
+  assert.equal(sent.length, 3);
+  // Another address is not affected.
+  assert.equal((await claimFrom('198.51.100.10', await newWallet())).status, 200);
 });

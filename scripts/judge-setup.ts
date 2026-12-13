@@ -39,7 +39,8 @@ const OPERATOR_KEY = '.keys/devnet-faucet.json';
 const KEY_DIR = '.keys/judge-mode';
 const REGISTRY = 'backend/judge-mode.devnet.json';
 const QUOTE = { symbol: 'dSOL', name: 'Demo SOL', decimals: 9 };
-const FAUCET_GIFT = { sol: 0.05, quote: 10 };
+// A judge needs about 0.0033 SOL: the rules account's rent, one token account and fees.
+const FAUCET_GIFT = { sol: 0.015, quote: 10 };
 /** Ask before spending more than this on rent and fees (the faucet's balance is separate). */
 const SETUP_BUDGET_SOL = 0.3;
 

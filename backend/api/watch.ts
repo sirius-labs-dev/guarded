@@ -1,6 +1,7 @@
 import { isAddress } from '../src/base58.js';
 import { CLUSTERS, HttpError } from '../src/config.js';
 import { json, readJson, route } from '../src/http.js';
+import { WATCH_LIMIT } from '../src/limits.js';
 import { isExpoPushToken } from '../src/push.js';
 import { getStore, type Watch } from '../src/store.js';
 import { defaultWatcherOptions } from '../src/watcher.js';
@@ -28,7 +29,7 @@ export const POST = route(async (request) => {
   // What the watcher treats as a rug, so the app can say it in the same words.
   const { liquidityDropPct, priceDropPct, windowMs } = defaultWatcherOptions();
   return json({ ok: true, watching: watches.length, rules: { liquidityDropPct, priceDropPct, windowSec: windowMs / 1000 } });
-});
+}, WATCH_LIMIT);
 
 /** DELETE /api/watch?id=<id>: forget this installation. */
 export const DELETE = route(async (_request, url) => {
@@ -36,4 +37,4 @@ export const DELETE = route(async (_request, url) => {
   if (!validId(id)) throw new HttpError(400, 'id is missing');
   await getStore().remove(id);
   return json({ ok: true });
-});
+}, WATCH_LIMIT);

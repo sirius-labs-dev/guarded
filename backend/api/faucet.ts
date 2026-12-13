@@ -1,6 +1,7 @@
 import { HttpError } from '../src/config.js';
 import { claim } from '../src/faucet.js';
 import { json, readJson, route } from '../src/http.js';
+import { callerOf, FAUCET_LIMIT } from '../src/limits.js';
 
 /**
  * POST /api/faucet  { "address": "<wallet>" }
@@ -10,6 +11,5 @@ import { json, readJson, route } from '../src/http.js';
 export const POST = route(async (request) => {
   const body = await readJson(request, 500);
   if (typeof body?.address !== 'string') throw new HttpError(400, 'send { "address": "<wallet address>" }');
-  const caller = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
-  return json(await claim(body.address, caller));
-});
+  return json(await claim(body.address, callerOf(request)));
+}, FAUCET_LIMIT);

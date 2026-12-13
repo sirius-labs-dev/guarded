@@ -36,6 +36,8 @@ export interface Store {
   put(registration: Registration): Promise<void>;
   remove(id: string): Promise<void>;
   list(): Promise<Registration[]>;
+  /** Is this installation registered? A store that lost its state answers no. */
+  has(id: string): Promise<boolean>;
   addAlert(id: string, alert: Alert): Promise<void>;
   alerts(id: string, since: number): Promise<Alert[]>;
 }
@@ -63,6 +65,10 @@ export class MemoryStore implements Store {
     this.load();
     return Object.values(this.state.registrations);
   }
+  async has(id: string) {
+    this.load();
+    return id in this.state.registrations;
+  }
   async addAlert(id: string, alert: Alert) {
     this.load();
     this.state.alerts[id] = [...(this.state.alerts[id] ?? []), alert].slice(-MAX_ALERTS);
@@ -74,7 +80,11 @@ export class MemoryStore implements Store {
   }
 }
 
-/** One JSON file, shared by the API process and the watcher process on the same machine. */
+/**
+ * One JSON file, shared by the API and the watcher (one process on the host, two on a
+ * developer's machine). On a host without a persistent disk the file is gone after every
+ * restart; the app then registers again (see `has`).
+ */
 export class FileStore extends MemoryStore {
   private writer = randomBytes(4).toString('hex');
   constructor(private path: string) {

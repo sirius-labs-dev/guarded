@@ -1,5 +1,6 @@
 import { attestor } from '../src/config.js';
 import { json, route } from '../src/http.js';
+import { LIGHT_LIMIT } from '../src/limits.js';
 import { getRegistry, operatorKeypair } from '../src/judge.js';
 
 /**
@@ -19,4 +20,4 @@ export const GET = route(() => {
     },
     { cache: 'public, max-age=30' },
   );
-});
+}, LIGHT_LIMIT);

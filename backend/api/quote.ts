@@ -1,6 +1,7 @@
 import { isAddress } from '../src/base58.js';
 import { HttpError } from '../src/config.js';
 import { json, route } from '../src/http.js';
+import { COINGECKO_LIMIT } from '../src/limits.js';
 import { findScenario } from '../src/judge.js';
 import { parseAmount, quote, type Side } from '../src/quote.js';
 
@@ -23,4 +24,4 @@ export const GET = route(async (_request, url) => {
   const mint = url.searchParams.get('mint');
   if (!isAddress(mint)) throw new HttpError(400, 'mint must be a Solana token address');
   return json(await quote(mint, side, amount));
-});
+}, COINGECKO_LIMIT);

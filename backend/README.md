@@ -4,17 +4,17 @@ The server side of Guarded. It does three things:
 
 1. **Risk report** (`GET /api/report`): asks CoinGecko about a token and turns the answer into plain-language checks for the app.
 2. **Attestor** (`GET /api/attest`): signs an 80-byte snapshot of the same CoinGecko figures. The guard program checks that snapshot on-chain, inside the swap transaction.
-3. **Rug alarm** (`npm run watcher`): follows held tokens on CoinGecko's WebSocket and raises an alert when a pool's liquidity or price falls sharply.
+3. **Rug alarm** (part of `npm start`): follows held tokens on CoinGecko's WebSocket and raises an alert when a pool's liquidity or price falls sharply.
 
 The CoinGecko API key lives only here. The app never holds it and it is not in the APK.
 
-**Status (13 Dec 2026):** everything below runs and is tested on a developer machine against the live CoinGecko API. It is not deployed to a public host yet.
+**Status (13 Dec 2026):** everything below runs and is tested on a developer machine against the live CoinGecko API. It is not deployed to a public host yet; `../render.yaml` describes the hosting that is planned (see "Hosting").
 
 ## Endpoints
 
 | Method and path | What it returns |
 |---|---|
-| `GET /api/health` | Whether a CoinGecko key is configured, and the attestor's public key for each cluster. |
+| `GET /api/health` | Whether a CoinGecko key is configured, the attestor's public key for each cluster, whether the watcher runs in this process and how long the process has been up. |
 | `GET /api/report?mint=<token or pool>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each; the price with 24 hourly closes for a chart; the pool and the holders; and `facts`, the figures the app compares with the user's rules. A pool address is accepted too and resolves to the token that pool trades. Cached for 15 seconds. |
 | `GET /api/attest?mint=<token>&cluster=mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |
 | `GET /api/attest?cluster=devnet&scenario=<id>` | Judge mode: the snapshot for a scenario. It carries the real token's CoinGecko figures and names the token's devnet mirror, taken from the registry and never from the request. |
@@ -23,7 +23,7 @@ The CoinGecko API key lives only here. The app never holds it and it is not in t
 | `POST /api/faucet` | Judge mode, body `{ address }`: devnet SOL for fees (once per wallet) and demo quote tokens. |
 | `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. The answer includes `rules`: the falls the watcher treats as a rug. |
 | `DELETE /api/watch?id=<id>` | Forgets the installation. |
-| `GET /api/alerts?id=<id>[&since=<ms>]` | The alarms raised for this installation. |
+| `GET /api/alerts?id=<id>[&since=<ms>]` | The alarms raised for this installation, and `registered`: false when the backend no longer knows it (after a restart without a persistent disk), so the app registers again. |
 
 `id` is a random string the app makes up once. No wallet address is sent to the backend.
 
@@ -56,7 +56,13 @@ The scenarios (`judge-mode.devnet.json`, created by `npm run judge:setup` in the
 | `top-holders` | ACT | CoinGecko reports that ten wallets hold about 80%: `guard_begin` rejects with `HolderConcentrationTooHigh`. |
 | `price-gap` | CATE | The token is fine, but this demo pool fills 30% worse than the live quote: `guard_end` measures what arrived and rejects with `PriceGapTooWide`. |
 
-The demo pools' quote token is **dSOL**, a mintable stand-in for SOL with no value, because real devnet SOL is too scarce to fill pools with. The faucet sends 0.05 devnet SOL for fees once per wallet and 10 dSOL, and tops the dSOL up when a wallet runs low. "Once per wallet" is read from the chain (a wallet that already holds a dSOL account has claimed), so it needs no database; limits per caller and per hour are held in memory.
+The demo pools' quote token is **dSOL**, a mintable stand-in for SOL with no value, because real devnet SOL is too scarce to fill pools with. The faucet sends 0.015 devnet SOL for fees once per wallet and 10 dSOL, and tops the dSOL up when a wallet runs low. A judge needs about 0.002 SOL: on 13 Dec a fresh wallet created its rules account, ran all four scenarios and a guarded exit, and had spent 0.0019 SOL.
+
+What keeps the faucet from being emptied, strongest first:
+
+- **Once per wallet, read from the chain:** a wallet that already holds a dSOL account has claimed.
+- **A daily total, read from the chain:** every first claim carries a memo, and before paying another the faucet counts its own first claims of the last 24 hours (6 by default, `FAUCET_DAILY_FIRST_CLAIMS`). Only transactions the faucet itself paid for count, so a memo written by someone else adds nothing. If that history cannot be read or checked, nothing is paid. Neither of these two needs a database, and neither starts again when the process restarts.
+- **Per caller and per wallet, in memory:** 3 claims a day from one network address (`FAUCET_CLAIMS_PER_IP_PER_DAY`), 10 requests a minute, and a minute between two claims of one wallet. These start again when the process restarts.
 
 `npm run judge:check` (repository root, backend running) plays a judge with a throwaway wallet: faucet, rules account, all four scenarios and a guarded exit, on devnet. Result on 13 Dec 2026: every scenario behaved as listed above.
 
@@ -100,14 +106,14 @@ To check a snapshot by hand: verify `signature` over `message` with the `attesto
 
 ## The rug alarm
 
-`npm run watcher` is a long-running process, separate from the API.
+The watcher is a long-running loop. `npm start` runs it inside the API's process; `npm run watcher` runs it on its own.
 
 - **Mainnet tokens:** one CoinGecko WebSocket connection streams the price and the reserve of the largest pool of every registered token (up to 100 per connection).
 - **Devnet demo pools:** CoinGecko does not index devnet, so the pool's quote vault is read from the devnet RPC every 5 seconds. These alerts are labelled as demo.
 - **Rule:** an alert is raised when liquidity falls 25% or more, or the price 40% or more, from the highest value of the last 5 minutes. After an alert the same token stays quiet for 10 minutes. All four numbers are settings (`.env.example`).
 - **Delivery:** the alert is stored for `GET /api/alerts`. The app asks for new alerts every 10 seconds while it runs and raises a local notification itself, so no push service is needed. When an installation registered an Expo push token, the alert is also sent through Expo's push service; the current app build registers none.
 
-The API and the watcher share registrations and alerts through one JSON file (`.data/store.json`). That works on one machine. A hosted deployment needs a shared store behind the same `Store` interface (`src/store.ts`); until one is configured, `POST /api/watch` answers 501 on Vercel.
+The API and the watcher share registrations and alerts through one JSON file (`.data/store.json`), so no database is needed. On a host without a persistent disk that file is gone after every restart. `GET /api/alerts` then answers `registered: false` and the app sends its watch list again. The 5-minute window starts afresh too, so a fall that happened while the host was asleep is not noticed. Another kind of store can be put behind the `Store` interface (`src/store.ts`); on serverless functions, which share no disk, `POST /api/watch` answers 501.
 
 ## Run it locally
 
@@ -117,9 +123,8 @@ Needs Node 22 or newer.
 cd backend
 npm install
 cp .env.example .env.local   # then fill in the key and an attestor key
-npm run dev                  # the API on http://localhost:8787
-npm run watcher              # the rug alarm, in a second terminal
-npm test                     # 40 tests, no network needed
+npm start                    # the API and the rug-alarm watcher on http://localhost:8787
+npm test                     # 46 tests, no network needed
 ```
 
 An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.
@@ -153,13 +158,17 @@ This copies real mainnet pools into a local VM and sends guarded transactions th
 
 ## Hosting
 
-- **API:** the files in `api/` are standard `Request` to `Response` handlers. They run as Vercel Functions when this folder is deployed as a project, or on any Node host through `src/dev-server.ts`.
-- **Watcher:** a long-running process. `Dockerfile` describes its container; that image has not been built or deployed yet.
-- **Settings:** see `.env.example`. On a host, `COINGECKO_API_KEY` and the attestor keys are environment secrets. Nothing secret is in this repository.
+Not deployed yet (13 Dec 2026). What is prepared:
+
+- **One process:** `npm start` (`src/server.ts --watcher`) serves the API and runs the watcher, sharing the file store. `../render.yaml` describes it as one free web service on Render; nothing else is needed.
+- **What a free instance means:** it sleeps after 15 minutes without a request and takes about a minute to wake, and its disk is not kept. The app waits for the first answer and says the server is waking; it registers its alarms again when the backend has forgotten them.
+- **Settings:** see `.env.example`. On a host, `COINGECKO_API_KEY`, `ATTESTOR_SECRET_DEVNET` and `JUDGE_OPERATOR_SECRET` are environment secrets. `ATTESTOR_SECRET_MAINNET` is left unset: the app does not sign on mainnet. Nothing secret is in this repository.
+- **Other shapes:** the files in `api/` are standard `Request` to `Response` handlers, so they can run as serverless functions, but the in-memory limits and the file store do not hold there. `Dockerfile` describes the watcher alone as a container; that image has not been built.
 
 ## Limits
 
 - Only tokens with a SOL pool that CoinGecko indexes can be attested. Tokens still on a launchpad bonding curve are reported but not guardable.
 - CoinGecko's pool price and the executed price can differ by a few percent within a minute on fast-moving tokens. The snapshot uses the freshest pool price CoinGecko serves and expires quickly; the app should compare the swap quote with the attested price before asking for a signature.
 - The snapshot names the token, not the pool. The program separately binds the measured vaults to the pool the swap really used.
-- The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits; there is no per-client rate limit yet.
+- The faucet stops rather than guesses: someone who floods its address with look-alike memo transactions (more than 40 unchecked ones in a day) can keep it closed, though not empty it. It reads its history from the public devnet RPC, so it is also closed while that RPC does not answer.
+- The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits, and each network address gets 60 requests a minute on the endpoints that use CoinGecko. Those counters are held in memory and start again when the process restarts. The caller's address comes from the header the host's proxy writes; which header that is has to be checked on the host.

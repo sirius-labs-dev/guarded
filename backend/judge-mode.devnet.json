@@ -11,7 +11,7 @@
     "decimals": 9
   },
   "faucet": {
-    "sol": 0.05,
+    "sol": 0.015,
     "quote": 10
   },
   "scenarios": [

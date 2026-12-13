@@ -1,6 +1,7 @@
 // Small helpers shared by the API handlers (standard Request in, Response out).
 
 import { HttpError } from './config.js';
+import { callerOf, countRequest, type Limit } from './limits.js';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -17,11 +18,15 @@ export function json(body: unknown, init: { status?: number; cache?: string } = 
 
 type Handler = (request: Request, url: URL) => Promise<Response> | Response;
 
-/** Wraps a handler: answers CORS pre-flight and turns errors into JSON. */
-export function route(handler: Handler): (request: Request) => Promise<Response> {
+/**
+ * Wraps a handler: answers CORS pre-flight, applies the endpoint's per-caller request
+ * limit and turns errors into JSON.
+ */
+export function route(handler: Handler, limit?: Limit): (request: Request) => Promise<Response> {
   return async (request) => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     try {
+      if (limit) countRequest(limit, callerOf(request));
       return await handler(request, new URL(request.url));
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, { status: e.status });

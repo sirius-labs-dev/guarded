@@ -14,8 +14,15 @@ const report = await import('../api/report.js');
 const attest = await import('../api/attest.js');
 const watch = await import('../api/watch.js');
 const alerts = await import('../api/alerts.js');
+const scenarios = await import('../api/scenarios.js');
+const { HttpError } = await import('../src/config.js');
+const { json, route } = await import('../src/http.js');
+const { callerOf, countRequest, resetRequestLimits } = await import('../src/limits.js');
 
-beforeEach(() => clearCoinGeckoCache());
+beforeEach(() => {
+  clearCoinGeckoCache();
+  resetRequestLimits();
+});
 const get = (path: string) => new Request(`http://localhost${path}`);
 const post = (path: string, body: unknown) => new Request(`http://localhost${path}`, { method: 'POST', body: JSON.stringify(body) });
 
@@ -26,6 +33,8 @@ test('GET /api/health shows public keys only', async () => {
   assert.equal(body.coingeckoKeyConfigured, true);
   assert.match(body.attestors.devnet, /^[1-9A-HJ-NP-Za-km-z]{43,44}$/);
   assert.equal(body.attestors.mainnet, null);
+  assert.equal(body.watcher, false);
+  assert.equal(typeof body.uptimeSec, 'number');
   assert.ok(!text.includes(TEST_KEY) && !text.includes(process.env.ATTESTOR_SECRET_DEVNET!));
 });
 
@@ -83,15 +92,49 @@ test('POST /api/watch registers tokens and GET /api/alerts reads the alarms', as
   await getStore().addAlert(id, { at: 10, cluster: 'mainnet', mint: MINT, kind: 'liquidity_drop', dropPct: 60, windowSec: 30, from: 10, to: 4, title: 't', body: 'b' });
 
   assert.equal((await alerts.GET(get('/api/alerts'))).status, 400);
-  assert.equal((await (await alerts.GET(get(`/api/alerts?id=${id}`))).json()).alerts.length, 1);
+  const known = await (await alerts.GET(get(`/api/alerts?id=${id}`))).json();
+  assert.equal(known.alerts.length, 1);
+  assert.equal(known.registered, true);
   assert.equal((await (await alerts.GET(get(`/api/alerts?id=${id}&since=10`))).json()).alerts.length, 0);
 
   assert.equal((await watch.DELETE(new Request(`http://localhost/api/watch?id=${id}`, { method: 'DELETE' }))).status, 200);
   assert.equal((await getStore().list()).length, 0);
+  // An installation the backend does not know (it restarted, say) is told so.
+  assert.deepEqual(await (await alerts.GET(get(`/api/alerts?id=${id}`))).json(), { alerts: [], registered: false });
 });
 
 test('a CORS pre-flight is answered without running the handler', async () => {
   const response = await watch.POST(new Request('http://localhost/api/watch', { method: 'OPTIONS' }));
   assert.equal(response.status, 204);
   assert.match(response.headers.get('access-control-allow-methods') ?? '', /POST/);
+});
+
+test('the caller is taken from the header the host writes, before one a client can forge', () => {
+  const from = (headers: Record<string, string>) => callerOf(new Request('http://localhost/', { headers }));
+  assert.equal(from({}), null);
+  assert.equal(from({ 'x-forwarded-for': '203.0.113.5, 10.0.0.1' }), '203.0.113.5');
+  assert.equal(from({ 'x-forwarded-for': '6.6.6.6, 203.0.113.5', 'cf-connecting-ip': '203.0.113.5' }), '203.0.113.5');
+  assert.equal(from({ 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '6.6.6.6' }), '203.0.113.8');
+});
+
+test('a caller over an endpoint limit gets 429, per caller and per window', async () => {
+  const limit = { bucket: 'test', max: 2, windowMs: 1_000 };
+  countRequest(limit, '203.0.113.1', 0);
+  countRequest(limit, '203.0.113.1', 10);
+  assert.throws(() => countRequest(limit, '203.0.113.1', 20), (e: unknown) => e instanceof HttpError && e.status === 429);
+  countRequest(limit, '203.0.113.2', 20); // another caller
+  countRequest(limit, '203.0.113.1', 1_005); // the window moved on
+  countRequest(limit, null, 20); // no proxy in front: a developer's machine, never limited
+
+  // Through a handler: the answer is JSON like any other error.
+  const handler = route(() => json({ ok: true }), { bucket: 'test-route', max: 1, windowMs: 60_000 });
+  const call = () => handler(new Request('http://localhost/x', { headers: { 'x-forwarded-for': '203.0.113.3' } }));
+  assert.equal((await call()).status, 200);
+  const over = await call();
+  assert.equal(over.status, 429);
+  assert.match((await over.json()).error, /too many requests/);
+  // A real endpoint carries a limit: /api/scenarios allows 120 a minute.
+  const scenario = () => scenarios.GET(new Request('http://localhost/api/scenarios', { headers: { 'x-forwarded-for': '203.0.113.4' } }));
+  for (let i = 0; i < 120; i++) assert.equal((await scenario()).status, 200);
+  assert.equal((await scenario()).status, 429);
 });
