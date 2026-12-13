@@ -24,6 +24,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 26.13.1
+      # Render sets this at run time by default; stated here so the build installs the same
+      # way (no development packages) and nobody has to look it up.
+      - key: NODE_ENV
+        value: production
       - key: COINGECKO_API_KEY
         sync: false
       - key: ATTESTOR_SECRET_DEVNET
