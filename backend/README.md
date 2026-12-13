@@ -1,0 +1,137 @@
+# Guarded backend
+
+The server side of Guarded. It does three things:
+
+1. **Risk report** (`GET /api/report`): asks CoinGecko about a token and turns the answer into plain-language checks for the app.
+2. **Attestor** (`GET /api/attest`): signs an 80-byte snapshot of the same CoinGecko figures. The guard program checks that snapshot on-chain, inside the swap transaction.
+3. **Rug alarm** (`npm run watcher`): follows held tokens on CoinGecko's WebSocket and raises an alert when a pool's liquidity or price falls sharply.
+
+The CoinGecko API key lives only here. The app never holds it and it is not in the APK.
+
+**Status (13 Dec 2026):** everything below runs and is tested on a developer machine against the live CoinGecko API. It is not deployed to a public host yet.
+
+## Endpoints
+
+| Method and path | What it returns |
+|---|---|
+| `GET /api/health` | Whether a CoinGecko key is configured, and the attestor's public key for each cluster. |
+| `GET /api/report?mint=<token>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each, the price, the pool and the holders. Cached for 15 seconds. |
+| `GET /api/attest?mint=<token>&cluster=devnet\|mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |
+| `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. |
+| `DELETE /api/watch?id=<id>` | Forgets the installation. |
+| `GET /api/alerts?id=<id>[&since=<ms>]` | The alarms raised for this installation. |
+
+`id` is a random string the app makes up once. No wallet address is sent to the backend.
+
+Every check in the report names the CoinGecko endpoint its figure came from and says how it is enforced:
+
+| `enforced` | Meaning |
+|---|---|
+| `live` | The guard program reads it from the chain inside the transaction (mint authority, freeze authority, pool liquidity). CoinGecko's value is shown to the user; the chain decides. |
+| `attested` | The guard program checks it from the signed snapshot (top-10 holder share, pool age, price). |
+| `info` | Shown to the user only. |
+
+Missing data is reported as `unknown`, never as safe.
+
+## How the CoinGecko API is used
+
+| CoinGecko endpoint | Used for |
+|---|---|
+| `GET /onchain/networks/solana/tokens/{address}/info` | Mint and freeze authority, top-10 holder share, holder count, GeckoTerminal score, creator holdings, launchpad state. |
+| `GET /onchain/networks/solana/tokens/{address}/pools` | Finding the token's SOL pool with the largest reserve. |
+| `GET /onchain/networks/solana/pools/{address}` | Price in SOL, reserve, pool age, buys and sells, locked liquidity. |
+| WebSocket `OnchainSimpleTokenPrice` (`wss://stream.coingecko.com/v1`) | The rug alarm: price and pool reserve of every watched token, pushed within seconds of a change. |
+
+All responses carry `attribution: "Data by CoinGecko API"` for the app to show next to the data.
+
+## The attestation
+
+The guard program cannot call an API, so the figures that only CoinGecko has reach it as a signed message. It is a receipt for what the user was shown, not a price oracle:
+
+- The user's own on-chain rules account names the one key whose snapshots it accepts. `/api/health` shows that key.
+- Whatever can be read on-chain is read on-chain by the program and is not taken from the snapshot.
+- The snapshot carries a hash of the raw CoinGecko responses, and the responses are returned next to it, so anyone can check that the figures match.
+- It expires after 150 slots (about a minute).
+- Unknown values are encoded so that a rule on them fails: an unknown holder share is sent as 100%, an unknown pool age as 0, which never satisfies an age rule.
+- The attestor refuses (an error, no signature) when CoinGecko does not know the token or the pool, has no price, or the pool does not pair the token with SOL.
+
+Layout, little-endian (`src/attestation.ts`, shared with the tests of the program):
+
+| Bytes | Field |
+|---|---|
+| 0–31 | Token mint |
+| 32–39 | Expiry slot |
+| 40–47, 48–55 | Price as a fraction: this many lamports buy this many smallest token units |
+| 56–57 | Top-10 holder share, in basis points |
+| 58–61 | Pool creation time (Unix seconds) |
+| 62 | Share of sells among the last hour's trades, in percent |
+| 63 | GeckoTerminal score |
+| 64–79 | First 16 bytes of SHA-256 over the raw CoinGecko response bodies, joined by a line break |
+
+To check a snapshot by hand: verify `signature` over `message` with the `attestor` key (Ed25519), then compare bytes 64–79 with the hash of `raw[0].body + "\n" + raw[1].body`.
+
+## The rug alarm
+
+`npm run watcher` is a long-running process, separate from the API.
+
+- **Mainnet tokens:** one CoinGecko WebSocket connection streams the price and the reserve of the largest pool of every registered token (up to 100 per connection).
+- **Devnet demo pools:** CoinGecko does not index devnet, so the pool's quote vault is read from the devnet RPC every 5 seconds. These alerts are labelled as demo.
+- **Rule:** an alert is raised when liquidity falls 25% or more, or the price 40% or more, from the highest value of the last 5 minutes. After an alert the same token stays quiet for 10 minutes. All four numbers are settings (`.env.example`).
+- **Delivery:** the alert is stored for `GET /api/alerts`, and sent through Expo's push service when the installation registered a push token.
+
+The API and the watcher share registrations and alerts through one JSON file (`.data/store.json`). That works on one machine. A hosted deployment needs a shared store behind the same `Store` interface (`src/store.ts`); until one is configured, `POST /api/watch` answers 501 on Vercel.
+
+## Run it locally
+
+Needs Node 22 or newer.
+
+```bash
+cd backend
+npm install
+cp .env.example .env.local   # then fill in the key and an attestor key
+npm run dev                  # the API on http://localhost:8787
+npm run watcher              # the rug alarm, in a second terminal
+npm test                     # 26 tests, no network needed
+```
+
+An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.
+
+```bash
+curl "http://localhost:8787/api/report?mint=<token address>"
+curl "http://localhost:8787/api/attest?mint=<token address>&cluster=devnet"
+```
+
+## Tested against the guard program
+
+From the repository root, with the backend running:
+
+```bash
+ATTEST_URL=http://localhost:8787 GUARD_SO=target/deploy-v3/guard.so npm run fork:test
+```
+
+This copies real mainnet pools into a local VM and sends guarded transactions that contain Jupiter's real swap instruction and the snapshot this backend signed. The user's rules trust only the backend's key. Result on 13 Dec 2026, against the same program build that is deployed on devnet:
+
+| Step | Expected | Pump.fun AMM, Meteora DLMM, Orca Whirlpool, Raydium CPMM |
+|---|---|---|
+| Snapshot signed by another key | `BadAttestationSigner` | rejected on all four |
+| Backend snapshot used one slot after it expired | `AttestationExpired` | rejected on all four |
+| Rule: pool must be older than it really is | `PoolTooYoung` | rejected on all four |
+| Rule: top-10 share must be below the real figure | `HolderConcentrationTooHigh` | rejected on all four |
+| Rules the token really meets, buy | pass | passed on all four |
+| Guarded exit | pass | passed on all four |
+| USDC (its mint authority is live) | `MintAuthorityActive` | rejected |
+
+25 of 25 steps matched in one run. Transactions were 875 to 1,021 bytes. The tokens are whatever is trending at the time, so the pools differ from run to run.
+
+## Hosting
+
+- **API:** the files in `api/` are standard `Request` to `Response` handlers. They run as Vercel Functions when this folder is deployed as a project, or on any Node host through `src/dev-server.ts`.
+- **Watcher:** a long-running process. `Dockerfile` describes its container; that image has not been built or deployed yet.
+- **Settings:** see `.env.example`. On a host, `COINGECKO_API_KEY` and the attestor keys are environment secrets. Nothing secret is in this repository.
+
+## Limits
+
+- Only tokens with a SOL pool that CoinGecko indexes can be attested. Tokens still on a launchpad bonding curve are reported but not guardable.
+- CoinGecko's pool price and the executed price can differ by a few percent within a minute on fast-moving tokens. The snapshot uses the freshest pool price CoinGecko serves and expires quickly; the app should compare the swap quote with the attested price before asking for a signature.
+- The snapshot names the token, not the pool. The program separately binds the measured vaults to the pool the swap really used.
+- The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits; there is no per-client rate limit yet.

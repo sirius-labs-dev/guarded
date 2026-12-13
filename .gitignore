@@ -29,3 +29,7 @@ id.json
 dist/
 *.so
 *.tsbuildinfo
+
+# backend local state
+backend/.data/
+.vercel/

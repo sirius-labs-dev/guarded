@@ -11,6 +11,9 @@
 //   MAX_TOKENS=<n>          how many DEXes to cover when picking tokens (default 4)
 //   MAINNET_RPC=<url>       RPC to read from (default: the public mainnet endpoint)
 //   COINGECKO_KEY_FILE      file holding the CoinGecko key (default: ~/coingecko-key.txt)
+//   ATTEST_URL              take the attestations from a running backend (for example
+//                           http://localhost:8787) instead of signing them here. The rules
+//                           then trust the backend's attestor key.
 
 import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
@@ -63,6 +66,7 @@ const BUILT_IN = new Set([
 
 const SPEND_LAMPORTS = 10_000_000; // 0.01 SOL per buy
 const MAX_TOKENS = Number(process.env.MAX_TOKENS || 4);
+const ATTEST_URL = process.env.ATTEST_URL?.replace(/\/$/, '');
 const PACKET_LIMIT = 1232;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -368,6 +372,53 @@ function attestation(c: Case, f: { expirySlot: number; priceSkew?: number }): Bu
 
 const currentSlot = () => Number(svm.getClock().slot);
 
+type AttestOptions = { expiresIn?: number; priceSkew?: number; /** sign here even when a backend is in use */ local?: boolean };
+
+/** The backend's answer for a token: the signed snapshot and the figures inside it. */
+async function backendAttestation(c: Case) {
+  const url = `${ATTEST_URL}/api/attest?mint=${c.mint.toBase58()}&cluster=mainnet`;
+  try {
+    return await getJson(`${url}&pool=${c.buy.pool}`);
+  } catch (e: any) {
+    // The backend refuses a pool CoinGecko does not index, and the app would stop there.
+    // A token that must be rejected on-chain anyway still needs a validly signed snapshot
+    // to get that far, so for those the token's largest SOL pool is attested instead.
+    if (c.expected === 'pass' || !String(e.message).startsWith('404')) throw e;
+    console.log(`  (the backend does not attest this route's pool: ${String(e.message).slice(0, 90)}; using the token's largest SOL pool)`);
+    return getJson(url);
+  }
+}
+
+/** The Ed25519 instruction that carries the attestation, and the slot it expires at. */
+async function attestationIx(c: Case, f: AttestOptions = {}): Promise<{ ix: TransactionInstruction; expirySlot: number }> {
+  if (ATTEST_URL && !f.local) {
+    const a = await backendAttestation(c);
+    const ix = Ed25519Program.createInstructionWithPublicKey({
+      publicKey: new PublicKey(a.attestor).toBytes(),
+      message: Buffer.from(a.message, 'base64'),
+      signature: Buffer.from(a.signature, 'base64'),
+    });
+    return { ix, expirySlot: a.fields.expirySlot };
+  }
+  const expirySlot = currentSlot() + (f.expiresIn ?? 150);
+  const ix = Ed25519Program.createInstructionWithPrivateKey({
+    privateKey: attestor.secretKey,
+    message: attestation(c, { expirySlot, priceSkew: f.priceSkew }),
+  });
+  return { ix, expirySlot };
+}
+
+/** Runs `fn` with the VM's clock moved to `slot`, then puts the clock back. */
+function atSlot<T>(slot: number, fn: () => T): T {
+  const clock = svm.getClock();
+  svm.setClock(new Clock(BigInt(slot), clock.epochStartTimestamp, clock.epoch, clock.leaderScheduleEpoch, clock.unixTimestamp));
+  try {
+    return fn();
+  } finally {
+    svm.setClock(clock);
+  }
+}
+
 type Outcome = { ok: boolean; error: string; bytes: number; units: number; guardUnits: number[]; logs: string[] };
 
 function send(instructions: TransactionInstruction[], tables: AddressLookupTableAccount[] = []): Outcome {
@@ -408,8 +459,8 @@ function tokenBalance(key: PublicKey): bigint {
   return parseTokenAccount(key, { owner: new PublicKey(account.programAddress), data: Buffer.from(account.data) })?.amount ?? 0n;
 }
 
-async function guardedBuy(c: Case, f: { expiresIn?: number; priceSkew?: number } = {}) {
-  const slot = currentSlot();
+async function guardedBuy(c: Case, f: AttestOptions & { /** send it one slot after the snapshot expired */ late?: boolean } = {}) {
+  const signed = await attestationIx(c, f);
   const userBase = ata(c.mint, c.mintInfo.programId);
   const userQuote = ata(WSOL, TOKEN_PROGRAM);
   const begin = await program.methods
@@ -438,17 +489,14 @@ async function guardedBuy(c: Case, f: { expiresIn?: number; priceSkew?: number }
   const instructions = [
     ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 }),
     ...c.buy.setup,
-    Ed25519Program.createInstructionWithPrivateKey({
-      privateKey: attestor.secretKey,
-      message: attestation(c, { expirySlot: slot + (f.expiresIn ?? 150), priceSkew: f.priceSkew }),
-    }),
+    signed.ix,
     begin,
     c.buy.swap,
     end,
     ...c.buy.cleanup,
   ];
   const before = { base: tokenBalance(userBase), quoteVault: tokenBalance(c.quoteVault.address), baseVault: tokenBalance(c.baseVault.address) };
-  const outcome = send(instructions, tableFor(c, c.buy));
+  const outcome = f.late ? atSlot(signed.expirySlot + 1, () => send(instructions, tableFor(c, c.buy))) : send(instructions, tableFor(c, c.buy));
   return {
     ...outcome,
     received: tokenBalance(userBase) - before.base,
@@ -459,7 +507,7 @@ async function guardedBuy(c: Case, f: { expiresIn?: number; priceSkew?: number }
 
 async function guardedExit(c: Case) {
   if (!c.sell) throw new Error('no sell route');
-  const slot = currentSlot();
+  const signed = await attestationIx(c);
   const userBase = ata(c.mint, c.mintInfo.programId);
   const userQuote = ata(WSOL, TOKEN_PROGRAM);
   const begin = await program.methods
@@ -470,7 +518,7 @@ async function guardedExit(c: Case) {
   const instructions = [
     ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 }),
     ...c.sell.setup,
-    Ed25519Program.createInstructionWithPrivateKey({ privateKey: attestor.secretKey, message: attestation(c, { expirySlot: slot + 150 }) }),
+    signed.ix,
     begin,
     c.sell.swap,
     end,
@@ -525,18 +573,22 @@ async function main() {
   if (!cases.length) throw new Error('no usable tokens');
 
   await loadState(cases);
-  const ruleSet = (minLiquidity: bigint) => ({
-    attestor: attestor.publicKey,
+  // With a backend in use, the rules name the backend's attestor: nothing signed here is trusted.
+  const trustedAttestor = ATTEST_URL ? new PublicKey((await getJson(`${ATTEST_URL}/api/health`)).attestors.mainnet) : attestor.publicKey;
+  if (ATTEST_URL) console.log(`attestations come from ${ATTEST_URL}, signed by ${trustedAttestor.toBase58()}`);
+  type Limits = { minPoolAgeSecs?: number; maxTop10Bps?: number };
+  const ruleSet = (minLiquidity: bigint, limits: Limits = {}) => ({
+    attestor: trustedAttestor,
     quoteMint: WSOL,
     minLiquidity: new BN(minLiquidity.toString()), // SOL in the pool's quote vault
-    minPoolAgeSecs: 0,
-    maxTop10Bps: 10_000,
+    minPoolAgeSecs: limits.minPoolAgeSecs ?? 0,
+    maxTop10Bps: limits.maxTop10Bps ?? 10_000,
     maxPriceDeviationBps: 500, // 5%
     maxExitSlippageBps: 1_500, // 15%
   });
   const ONE_SOL = BigInt(LAMPORTS_PER_SOL);
-  const setMinLiquidity = async (lamportsMin: bigint) => {
-    const ix = await program.methods.updateRules(ruleSet(lamportsMin)).accountsStrict({ user: user.publicKey, rules }).instruction();
+  const setMinLiquidity = async (lamportsMin: bigint, limits: Limits = {}) => {
+    const ix = await program.methods.updateRules(ruleSet(lamportsMin, limits)).accountsStrict({ user: user.publicKey, rules }).instruction();
     const o = send([ix]);
     if (!o.ok) throw new Error(`update_rules failed: ${o.error}`);
   };
@@ -581,14 +633,32 @@ async function main() {
     }
     try {
       if (c.expected !== 'pass') {
+        await setMinLiquidity(ONE_SOL); // back to rules without limits, so the token's own flaw is what rejects it
         row('buy', c.expected, await guardedBuy(c));
         continue;
       }
-      row('buy, expired snapshot', 'AttestationExpired', await guardedBuy(c, { expiresIn: -1 }));
-      row('buy, attested price 25% off', 'PriceGapTooWide', await guardedBuy(c, { priceSkew: 0.75 }));
-      await setMinLiquidity(c.quoteVault.amount + ONE_SOL); // a rule just above what the pool really holds
-      row('buy, pool below my minimum', 'LiquidityTooLow', await guardedBuy(c));
-      await setMinLiquidity(c.quoteVault.amount < ONE_SOL ? c.quoteVault.amount : ONE_SOL);
+      const baseLiquidity = c.quoteVault.amount < ONE_SOL ? c.quoteVault.amount : ONE_SOL;
+      if (ATTEST_URL) {
+        // The backend's snapshots are the only trusted ones; the rules are moved around its real figures.
+        const figures = (await backendAttestation(c)).fields;
+        row('buy, snapshot signed by another key', 'BadAttestationSigner', await guardedBuy(c, { local: true }));
+        row('buy, backend snapshot used after it expired', 'AttestationExpired', await guardedBuy(c, { late: true }));
+        const poolAge = Math.floor(Date.now() / 1000) - figures.poolCreatedAt;
+        await setMinLiquidity(baseLiquidity, { minPoolAgeSecs: poolAge + 86_400 });
+        row('buy, pool younger than my minimum', 'PoolTooYoung', await guardedBuy(c));
+        if (figures.top10Bps > 0) {
+          await setMinLiquidity(baseLiquidity, { maxTop10Bps: figures.top10Bps - 1 });
+          row('buy, top-10 holders above my limit', 'HolderConcentrationTooHigh', await guardedBuy(c));
+        }
+        // From here on: rules the token really meets, taken from the backend's own figures.
+        await setMinLiquidity(baseLiquidity, { minPoolAgeSecs: Math.max(0, poolAge - 3_600), maxTop10Bps: figures.top10Bps });
+      } else {
+        row('buy, expired snapshot', 'AttestationExpired', await guardedBuy(c, { expiresIn: -1 }));
+        row('buy, attested price 25% off', 'PriceGapTooWide', await guardedBuy(c, { priceSkew: 0.75 }));
+        await setMinLiquidity(c.quoteVault.amount + ONE_SOL); // a rule just above what the pool really holds
+        row('buy, pool below my minimum', 'LiquidityTooLow', await guardedBuy(c));
+        await setMinLiquidity(baseLiquidity);
+      }
       const buy = await guardedBuy(c);
       const executed = buy.received > 0n ? SPEND_LAMPORTS / 1e9 / (Number(buy.received) / 10 ** c.mintInfo.decimals) : 0;
       const gapBps = executed ? Math.round((executed / c.cg.priceSol - 1) * 10_000) : null;

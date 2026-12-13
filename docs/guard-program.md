@@ -43,7 +43,7 @@ One per user, at PDA `["rules", user]`, 300 bytes. Instructions: `init_rules`, `
 | `pending` | Balances and price saved by a begin instruction for its end. Never outlives a transaction. |
 
 ## Attestation: 80 bytes, little-endian
-Signed by the attestor and verified by Solana's native Ed25519 program in the instruction directly before the begin instruction. Encoder: `lib/attestation.ts`.
+Signed by the attestor and verified by Solana's native Ed25519 program in the instruction directly before the begin instruction. Encoder: `backend/src/attestation.ts`, the one the backend attestor signs with (`lib/attestation.ts` wraps it for the tests and scripts). The attestor itself is described in `backend/README.md`.
 
 | Bytes | Field |
 |---|---|

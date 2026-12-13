@@ -37,3 +37,18 @@ Sources:
 ## Developer tools (optional)
 - CoinGecko MCP: `https://mcp.pro-api.coingecko.com/mcp` (with the key) or the npm package `@coingecko/coingecko-mcp`. Calls spend credits.
 - Agent skill: https://docs.coingecko.com/ai-integration/agent-skill
+
+## WebSocket protocol, as verified live on 13 Dec 2026
+
+Used by the rug alarm (`backend/src/cg-stream.ts`).
+
+1. Connect to `wss://stream.coingecko.com/v1` with the key. The server sends `{"code":3000,"message":"Connection established"}` and `{"type":"welcome"}`.
+2. Subscribe to a channel: `{"command":"subscribe","identifier":"{\"channel\":\"OnchainSimpleTokenPrice\"}"}`. The server answers `{"type":"confirm_subscription"}`.
+3. Send the keys to stream: `{"command":"message","identifier":<same>,"data":"{\"network_id:token_addresses\":[\"solana:<mint>\"],\"action\":\"set_tokens\"}"}`. Pool channels use `network_id:pool_addresses` and `set_pools`. Remove keys with `unset_tokens` / `unset_pools`.
+4. Data arrives as bare objects:
+   - **G1** `OnchainSimpleTokenPrice`: `p` price in USD, `r` reserve in USD of the token's most liquid pool, `tr` total reserve, `pa` that pool's address, `m` market cap, `v` 24 h volume, `t` Unix seconds. About one message every 1 to 3 seconds on an active token.
+   - **G2** `OnchainTrade`: `ty` (`b` or `s`), `pc` price in SOL, `vo` volume in USD, `tx` transaction, `t` in milliseconds.
+   - **G5** `OnchainPoolStats`: buys, sells and volumes per window (`m5` to `h24`). It carries no reserve and no price.
+5. The server sends `{"type":"ping"}` every 10 seconds. A client that hears nothing for about 30 seconds should reconnect and subscribe again.
+
+The rug alarm watches `r` and `p` from G1: one subscription per token gives both signals.
