@@ -8,7 +8,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
-      "package": "com.anonymous.guarded",
+      "package": "io.github.siriuslabsdev.guarded",
       "predictiveBackGestureEnabled": false,
       "versionCode": 1
     },

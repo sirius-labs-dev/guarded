@@ -156,6 +156,14 @@ async function main() {
       const subject = /Signer[^\n]*certificate DN: (.*)/.exec(signer)?.[1];
       check(!!subject, 'APK signature verifies');
       check(!!subject && !/CN=Android Debug/i.test(subject), `APK is signed with a release key, not the debug key (${subject ?? 'unsigned'})`);
+      // The fingerprint is public (it is in every APK the key signs); the key itself is not in the repository.
+      const expected = String(release.signing_certificate_sha256 ?? '').toLowerCase();
+      const digest = /Signer[^\n]*certificate SHA-256 digest: ([0-9a-f]{64})/.exec(signer)?.[1];
+      if (expected) {
+        check(digest === expected, `APK is signed with the listing's release key (certificate SHA-256 ${digest?.slice(0, 16) ?? 'none'}…)`);
+      } else {
+        open.push('The release key: record its certificate SHA-256 as release.signing_certificate_sha256 in listing.json.');
+      }
     }
   }
 

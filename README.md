@@ -122,7 +122,9 @@ What this check is and is not:
 
 <img src="dapp-store/assets/banner-1200x600.png" alt="The listing banner" width="600">
 
-Still open on 13 Dec 2026, as the check reports them: the final Android package name (the listing proposes `tech.siriuslabs.guarded`; the app still builds with the template's default, and the name cannot be changed once the app exists in the portal), the support and contact email addresses, and the release APK signed with a release key. These belong to the release step.
+The Android package name is `io.github.siriuslabsdev.guarded`, in the app and in the listing; it cannot be changed once the app exists in the portal. The release signing key exists and is kept outside this repository.
+
+Still open on 13 Dec 2026, as the check reports them: the support and contact email addresses, the publisher type, and the release APK itself. These belong to the release step.
 
 After that, **the one step left is the submission itself**: a publisher profile with an identity check at publish.solanamobile.com, a wallet with real SOL on mainnet to mint the app's NFT, and the upload of the signed APK. That costs real SOL and has not been done. The official publishing CLI (`@solana-mobile/dapp-store-cli` 1.0.1) has no configuration file and no dry run: it only publishes a new version of an app that already exists in the portal, so there was nothing of it to run. Details: [`dapp-store/README.md`](dapp-store/README.md).
 
@@ -173,7 +175,7 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 | Guard program with real Jupiter swaps on copied mainnet pools | `npm run fork:test` | passes on Meteora DLMM, Orca Whirlpool, Pump.fun AMM, Raydium CPMM |
 | Backend | `cd backend && npm test` | 47 of 47 |
 | App logic, instruction encoding (byte for byte against the Anchor client) and the Seeker checks | `cd app && npm test` | 26 of 26 |
-| dApp Store listing against the published rules | `npm run store:check` | 19 of 19, with the open items listed |
+| dApp Store listing against the published rules | `npm run store:check` | 20 of 20, with the open items listed |
 | All four scenarios on devnet with a throwaway wallet | `npm run judge:check` | every scenario as listed above |
 | The app on an emulator with Fake Wallet | by hand | [docs/e2e-devnet.md](docs/e2e-devnet.md) |
 

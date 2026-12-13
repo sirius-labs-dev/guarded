@@ -40,7 +40,10 @@ real SOL (its own pre-flight asks for at least 0.016 SOL on the signer).
 - If the app is ever put on Google Play too, that needs a different signing key.
 
 The signing key is not in this repository and never will be. Whoever holds it can publish
-updates; if it is lost, the app can no longer be updated.
+updates; if it is lost, the app can no longer be updated. What is here is its certificate's
+SHA-256 fingerprint (`release.signing_certificate_sha256` in `listing.json`), which is public
+anyway: every APK the key signs carries it. `npm run store:check -- --apk <file>` fails when
+an APK is signed with any other key.
 
 ## Publishing, when the time comes
 
