@@ -30,6 +30,26 @@ export async function getSlot(cluster: Cluster): Promise<number> {
   return slot;
 }
 
+const accounts = new Map<string, { at: number; value: { owner: string; data: Buffer } | null }>();
+
+/** One account's owner and data; null when it does not exist. Reused for `ttlMs`. */
+export async function getAccount(cluster: Cluster, address: string, ttlMs = 60_000): Promise<{ owner: string; data: Buffer } | null> {
+  const key = `${cluster}:${address}`;
+  const hit = accounts.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value;
+  const result = await rpc(cluster, 'getAccountInfo', [address, { encoding: 'base64', commitment: 'confirmed' }]);
+  const value = result.value ? { owner: String(result.value.owner), data: Buffer.from(result.value.data[0], 'base64') } : null;
+  if (accounts.size > 500) accounts.clear();
+  accounts.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** For tests. */
+export function clearSolanaCache() {
+  accounts.clear();
+  slots.clear();
+}
+
 /** Token balances (smallest units) of token accounts; null where the account is missing. */
 export async function getTokenBalances(cluster: Cluster, accounts: string[]): Promise<(bigint | null)[]> {
   const out: (bigint | null)[] = [];

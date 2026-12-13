@@ -2,7 +2,8 @@
 // endpoint it came from and whether the on-chain guard enforces it.
 
 import { ATTRIBUTION } from './config.js';
-import type { TokenData } from './token.js';
+import type { MintFacts } from './mint.js';
+import type { Candle, TokenData } from './token.js';
 
 export type Status = 'ok' | 'warn' | 'danger' | 'unknown';
 
@@ -22,10 +23,14 @@ export type Check = {
    * info: shown only.
    */
   enforced: 'live' | 'attested' | 'info';
+  /** True when the value was also read from the token's mint account on-chain. */
+  onChain?: boolean;
 };
 
 const INFO = 'GET /onchain/networks/solana/tokens/{address}/info';
 const POOL = 'GET /onchain/networks/solana/pools/{address}';
+const OHLCV = 'GET /onchain/networks/solana/pools/{address}/ohlcv/hour';
+const CHAIN = 'Solana RPC getAccountInfo (the token mint account)';
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const usd = (v: number) => '$' + Math.round(v).toLocaleString('en-US');
@@ -39,27 +44,66 @@ function age(seconds: number): string {
   return count(Math.round(seconds / 86_400), 'day');
 }
 
-function authority(id: string, title: string, value: unknown, safe: string, unsafe: string): Check {
-  const known = value === 'no' || value === 'yes';
+/** `chain` is what the mint account says, when it could be read; it wins over CoinGecko's field. */
+function authority(id: string, title: string, coingecko: unknown, chain: boolean | undefined, safe: string, unsafe: string): Check {
+  const value = chain !== undefined ? (chain ? 'yes' : 'no') : coingecko === 'no' || coingecko === 'yes' ? coingecko : null;
   return {
     id,
     title,
     status: value === 'no' ? 'ok' : value === 'yes' ? 'danger' : 'unknown',
     text: value === 'no' ? safe : value === 'yes' ? unsafe : 'CoinGecko does not report this. The guard still checks it on-chain.',
-    value: known ? (value as string) : null,
-    source: INFO,
+    value,
+    source: chain !== undefined ? `${INFO}, confirmed by ${CHAIN}` : INFO,
     enforced: 'live',
+    onChain: chain !== undefined,
   };
 }
 
-export function buildReport(data: TokenData, now = Date.now()) {
+function extensions(mint: MintFacts | null | undefined): Check {
+  const base = { id: 'token_extensions', title: 'Token-2022 extensions', source: CHAIN, enforced: 'live' as const, onChain: !!mint };
+  if (!mint) return { ...base, status: 'unknown', text: 'The token program could not be read. The guard still checks it on-chain.', value: null };
+  if (mint.program === 'spl-token') {
+    return { ...base, status: 'ok', text: 'A standard SPL token. It has no extensions that could block, tax or seize your tokens.', value: 'none' };
+  }
+  const blocked = mint.extensions.filter((e) => e.blocked);
+  if (blocked.length) {
+    return {
+      ...base,
+      status: 'danger',
+      text: `Token-2022 with ${blocked.map((e) => `${e.name.toLowerCase()} (${e.blocked!.reason})`).join('; ')}.`,
+      value: blocked.map((e) => e.name).join(', '),
+    };
+  }
+  const names = mint.extensions.map((e) => e.name.toLowerCase());
+  return {
+    ...base,
+    status: 'ok',
+    text: names.length
+      ? `Token-2022 with ${names.join(', ')}. None of these can block, tax or seize your tokens.`
+      : 'Token-2022 without extensions.',
+    value: names.length ? mint.extensions.map((e) => e.name).join(', ') : 'none',
+  };
+}
+
+export type ReportExtras = {
+  /** The mint account as read from the chain; null or missing when it could not be read. */
+  mint?: MintFacts | null;
+  /** Hourly closes, oldest first. */
+  chart?: Candle[];
+  now?: number;
+};
+
+export function buildReport(data: TokenData, extras: ReportExtras = {}) {
+  const now = extras.now ?? Date.now();
+  const mint = extras.mint;
   const t = data.info.json.data.attributes;
   const p = data.pool?.json.data.attributes ?? null;
   const checks: Check[] = [];
 
   checks.push(
-    authority('mint_authority', 'New tokens', t.mint_authority, 'Nobody can create more of this token.', 'Someone can still create unlimited new tokens.'),
-    authority('freeze_authority', 'Freezing', t.freeze_authority, 'Nobody can freeze your tokens.', 'Someone can freeze your tokens so you cannot sell.'),
+    authority('mint_authority', 'New tokens', t.mint_authority, mint?.mintAuthorityActive, 'Nobody can create more of this token.', 'Someone can still create unlimited new tokens.'),
+    authority('freeze_authority', 'Freezing', t.freeze_authority, mint?.freezeAuthorityActive, 'Nobody can freeze your tokens.', 'Someone can freeze your tokens so you cannot sell.'),
+    extensions(mint),
   );
 
   const top10 = num(t.holders?.distribution_percentage?.top_10);
@@ -86,11 +130,18 @@ export function buildReport(data: TokenData, now = Date.now()) {
   });
 
   const reserve = num(p?.reserve_in_usd);
+  // The SOL side of the pool: half of the reserve for a balanced pool. The guard measures
+  // the real amount in the pool's SOL vault; this figure is what the user is shown first.
+  const solUsd = p ? num(data.side === 'base' ? p.quote_token_price_usd : p.base_token_price_usd) : null;
+  const reserveSol = reserve !== null && solUsd ? reserve / 2 / solUsd : null;
   checks.push({
     id: 'liquidity',
     title: 'Liquidity',
     status: reserve === null ? 'unknown' : reserve < 10_000 ? 'danger' : reserve < 50_000 ? 'warn' : 'ok',
-    text: reserve === null ? 'No SOL pool was found for this token.' : `${usd(reserve)} of liquidity sits in the pool.`,
+    text:
+      reserve === null
+        ? 'No SOL pool was found for this token.'
+        : `${usd(reserve)} of liquidity sits in the pool${reserveSol ? `, about ${Math.round(reserveSol).toLocaleString('en-US')} SOL on the SOL side` : ''}.`,
     value: reserve,
     source: POOL,
     enforced: 'live',
@@ -159,6 +210,7 @@ export function buildReport(data: TokenData, now = Date.now()) {
     });
   }
 
+  const chart = extras.chart ?? [];
   const enforced = checks.filter((c) => c.enforced !== 'info');
   const verdict = enforced.some((c) => c.status === 'danger')
     ? 'danger'
@@ -172,6 +224,8 @@ export function buildReport(data: TokenData, now = Date.now()) {
 
   return {
     mint: data.mint,
+    /** True when the address that was asked for is a pool and this is the token it trades. */
+    resolvedFromPool: data.resolvedFromPool,
     name: t.name ?? null,
     symbol: t.symbol ?? null,
     decimals: num(t.decimals),
@@ -181,6 +235,23 @@ export function buildReport(data: TokenData, now = Date.now()) {
     /** False when there is no SOL pool the guard can measure. */
     guardable: !!p && !onCurve,
     checks,
+    /** The figures the user's own rules are compared with. null means unknown. */
+    facts: {
+      mintAuthorityActive: checks[0].value === null ? null : checks[0].value === 'yes',
+      freezeAuthorityActive: checks[1].value === null ? null : checks[1].value === 'yes',
+      blockedExtensions: mint ? mint.extensions.filter((e) => e.blocked).map((e) => e.name) : null,
+      tokenProgram: mint?.program ?? null,
+      top10Pct: top10,
+      poolCreatedAt: createdAt,
+      liquiditySol: reserveSol,
+      priceSol,
+    },
+    chart: {
+      /** [unix seconds, closing price in USD], hourly, oldest first. */
+      points: chart.map((c) => [c.t, c.close] as [number, number]),
+      changePct: chart.length > 1 ? Math.round((chart[chart.length - 1].close / chart[0].close - 1) * 1000) / 10 : null,
+      source: OHLCV,
+    },
     price: { sol: priceSol, usd: priceUsd, change: p?.price_change_percentage ?? null },
     pool: p
       ? {
@@ -189,6 +260,7 @@ export function buildReport(data: TokenData, now = Date.now()) {
           dex: data.pool!.json.data.relationships?.dex?.data?.id ?? null,
           createdAt,
           reserveUsd: reserve,
+          reserveSol,
           lockedLiquidityPct: locked,
           volumeUsd: { h1: num(p.volume_usd?.h1), h24: num(p.volume_usd?.h24) },
           transactions: { m5: window(p.transactions?.m5), h1: window(p.transactions?.h1), h24: window(p.transactions?.h24) },

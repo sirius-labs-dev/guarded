@@ -15,7 +15,7 @@ The CoinGecko API key lives only here. The app never holds it and it is not in t
 | Method and path | What it returns |
 |---|---|
 | `GET /api/health` | Whether a CoinGecko key is configured, and the attestor's public key for each cluster. |
-| `GET /api/report?mint=<token>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each, the price, the pool and the holders. Cached for 15 seconds. |
+| `GET /api/report?mint=<token or pool>` | The risk report: checks with a status (`ok`, `warn`, `danger`, `unknown`), one sentence each; the price with 24 hourly closes for a chart; the pool and the holders; and `facts`, the figures the app compares with the user's rules. A pool address is accepted too and resolves to the token that pool trades. Cached for 15 seconds. |
 | `GET /api/attest?mint=<token>&cluster=devnet\|mainnet[&pool=<pool>]` | The signed snapshot: `message` (80 bytes, base64), `signature`, the `attestor` key, the decoded `fields` and the `raw` CoinGecko responses. Never cached. |
 | `POST /api/watch` | Body `{ id, pushToken?, watches: [{ cluster, mint, symbol?, quoteVault? }] }`. Replaces the tokens this installation wants an alarm for. |
 | `DELETE /api/watch?id=<id>` | Forgets the installation. |
@@ -27,11 +27,13 @@ Every check in the report names the CoinGecko endpoint its figure came from and 
 
 | `enforced` | Meaning |
 |---|---|
-| `live` | The guard program reads it from the chain inside the transaction (mint authority, freeze authority, pool liquidity). CoinGecko's value is shown to the user; the chain decides. |
+| `live` | The guard program reads it from the chain inside the transaction (mint authority, freeze authority, Token-2022 extensions, pool liquidity). The report shows CoinGecko's value and, for the mint, what the mint account itself says; the chain decides. |
 | `attested` | The guard program checks it from the signed snapshot (top-10 holder share, pool age, price). |
 | `info` | Shown to the user only. |
 
 Missing data is reported as `unknown`, never as safe.
+
+The report also reads the token's mint account from a Solana RPC (`getAccountInfo`, mainnet, read-only) and applies the guard program's own rules to it (`src/mint.ts` mirrors `programs/guard/src/token.rs`): whether a mint or freeze authority is live, and whether a Token-2022 extension could block, tax or seize tokens (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, frozen by default). When the mint cannot be read, those checks say `unknown`.
 
 ## How the CoinGecko API is used
 
@@ -39,7 +41,8 @@ Missing data is reported as `unknown`, never as safe.
 |---|---|
 | `GET /onchain/networks/solana/tokens/{address}/info` | Mint and freeze authority, top-10 holder share, holder count, GeckoTerminal score, creator holdings, launchpad state. |
 | `GET /onchain/networks/solana/tokens/{address}/pools` | Finding the token's SOL pool with the largest reserve. |
-| `GET /onchain/networks/solana/pools/{address}` | Price in SOL, reserve, pool age, buys and sells, locked liquidity. |
+| `GET /onchain/networks/solana/pools/{address}` | Price in SOL, reserve, pool age, buys and sells, locked liquidity. Also used to turn a shared pool address into its token. |
+| `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | The last 24 hourly closing prices, for the small price chart in the report. |
 | WebSocket `OnchainSimpleTokenPrice` (`wss://stream.coingecko.com/v1`) | The rug alarm: price and pool reserve of every watched token, pushed within seconds of a change. |
 
 All responses carry `attribution: "Data by CoinGecko API"` for the app to show next to the data.
@@ -91,7 +94,7 @@ npm install
 cp .env.example .env.local   # then fill in the key and an attestor key
 npm run dev                  # the API on http://localhost:8787
 npm run watcher              # the rug alarm, in a second terminal
-npm test                     # 26 tests, no network needed
+npm test                     # 32 tests, no network needed
 ```
 
 An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.
