@@ -65,10 +65,16 @@ pub mod guard {
         // -- Call shape and the signed CoinGecko snapshot. --
         let sysvar = ctx.accounts.instructions.to_account_info();
         let att = verified_attestation(rules, &sysvar, &mint, instruction::GuardEnd::DISCRIMINATOR)?;
-        let clock = Clock::get()?;
         require!(att.top10_bps <= rules.max_top10_bps, GuardError::HolderConcentrationTooHigh);
-        let pool_age = clock.unix_timestamp.saturating_sub(att.pool_created_at as i64);
-        require!(pool_age >= rules.min_pool_age_secs as i64, GuardError::PoolTooYoung);
+        // A creation time of 0 means CoinGecko did not report one. An unknown age must
+        // never satisfy an age rule: fail closed.
+        if rules.min_pool_age_secs > 0 {
+            let pool_age = Clock::get()?.unix_timestamp.saturating_sub(att.pool_created_at as i64);
+            require!(
+                att.pool_created_at != 0 && pool_age >= rules.min_pool_age_secs as i64,
+                GuardError::PoolTooYoung
+            );
+        }
 
         // -- The token itself, read live. --
         require_keys_neq!(mint, rules.quote_mint, GuardError::InvalidMint);

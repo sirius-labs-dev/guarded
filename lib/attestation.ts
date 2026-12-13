@@ -5,8 +5,8 @@
 //   32..40  expiry slot (u64)
 //   40..48  price numerator (u64): this many quote units ...
 //   48..56  price denominator (u64): ... buy this many token units
-//   56..58  top-10 holder share, basis points (u16)
-//   58..62  pool creation time, unix seconds (u32)
+//   56..58  top-10 holder share, basis points (u16). Unknown must be sent as 10000.
+//   58..62  pool creation time, unix seconds (u32). 0 means unknown, and then no age rule can pass.
 //   62      sell share of recent trades, percent (u8, informational)
 //   63      GeckoTerminal score (u8, informational)
 //   64..80  first 16 bytes of sha256(raw CoinGecko JSON), for off-chain audit

@@ -12,9 +12,11 @@ members = ["programs/guard"]
 
 [programs.localnet]
 guard = "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ"
+demo_swap = "4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs"
 
 [programs.devnet]
 guard = "A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ"
+demo_swap = "4LjMBPSSdkjbfYdSXrasM2uUPzdqxQnvQLnMwjRgp3gs"
 
 [provider]
 cluster = "localnet"

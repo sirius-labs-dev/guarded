@@ -670,6 +670,10 @@ describe('guard program', () => {
       const tenMinutesAgo = Math.floor(Date.now() / 1000) - 600;
       await expectReject(guardedBuy({ token: good, attest: { poolCreatedAt: tenMinutesAgo } }), 'PoolTooYoung');
     });
+
+    it('PoolTooYoung: an unknown pool age (0) cannot satisfy an age rule', async () => {
+      await expectReject(guardedBuy({ token: good, attest: { poolCreatedAt: 0 } }), 'PoolTooYoung');
+    });
   });
 
   describe('reject: execution and call shape', () => {

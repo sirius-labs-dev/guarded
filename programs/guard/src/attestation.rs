@@ -19,8 +19,8 @@ pub const ATTESTATION_LEN: usize = 80;
 /// | 32..40 | expiry slot (u64): invalid once the current slot is past it        |
 /// | 40..48 | price numerator (u64): quote units ...                             |
 /// | 48..56 | price denominator (u64): ... per this many token units             |
-/// | 56..58 | top-10 holder share in basis points (u16)                          |
-/// | 58..62 | pool creation time, unix seconds (u32)                             |
+/// | 56..58 | top-10 holder share in basis points (u16); send 10000 if unknown   |
+/// | 58..62 | pool creation time, unix seconds (u32); 0 means unknown            |
 /// | 62     | sell share of recent trades, percent (u8, informational)           |
 /// | 63     | GeckoTerminal score, 0-100 (u8, informational)                     |
 /// | 64..80 | first 16 bytes of sha256(raw CoinGecko JSON) for off-chain audit   |
