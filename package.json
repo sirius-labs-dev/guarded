@@ -12,7 +12,8 @@
     "devnet:smoke": "tsx scripts/devnet-smoke.ts",
     "judge:setup": "tsx scripts/judge-setup.ts",
     "judge:check": "tsx scripts/judge-check.ts",
-    "judge:rug": "tsx scripts/judge-rug.ts"
+    "judge:rug": "tsx scripts/judge-rug.ts",
+    "store:check": "tsx scripts/store-check.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",

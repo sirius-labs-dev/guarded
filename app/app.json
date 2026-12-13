@@ -2,14 +2,15 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#208AEF",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
       "package": "com.anonymous.guarded",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "experiments": {
       "reactCompiler": true,
@@ -35,7 +36,7 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 104
           },
           "backgroundColor": "#208AEF"
         }
@@ -45,12 +46,12 @@
       [
         "expo-sharing",
         {
-          "ios": {
-            "enabled": false
-          },
           "android": {
             "enabled": true,
             "singleShareMimeTypes": ["text/plain"]
+          },
+          "ios": {
+            "enabled": false
           }
         }
       ],
@@ -64,13 +65,15 @@
       [
         "expo-notifications",
         {
-          "color": "#208AEF"
+          "color": "#208AEF",
+          "icon": "./assets/images/notification-icon.png"
         }
       ]
     ],
     "scheme": "guarded",
     "slug": "guarded",
     "userInterfaceStyle": "automatic",
+    "version": "1.0.0",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
