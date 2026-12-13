@@ -82,10 +82,23 @@ Later on 13 December the backend went live at `https://guarded-api.onrender.com`
 
 Guarded exits, the rug alarm and rule changes were not repeated against the public backend.
 
+## 7. The release APK on a clean emulator
+
+Still on 13 December, the release build (version 1.0.0, `arm64-v8a` and `x86_64`, not debuggable) was installed on a new emulator profile that had nothing on it but Fake Wallet. No development server and no local backend were running; the app talked to the public backend only.
+
+- **Cold start:** 2.3 seconds to the first screen. The backend was asleep: the "Waking the server" notice showed from second 7, and the four prepared tokens were there at about second 25.
+- **Test funds:** Fake Wallet made a new account for this install (`FJfVJj2rGEJ8YT4aNQ2hgKaiZRBALHTVQFdhJfLMdMyL`); it got 0.015 devnet SOL and 10 dSOL from the faucet in about 10 seconds.
+- **A guarded buy that passes:** TROLL, 0.1 dSOL for 290.06 mirror TROLL; the rules account was created in the same transaction. [Transaction](https://explorer.solana.com/tx/teVZ3NuwTevhSsZ1HShoHfQPcLf2ieaGiJp6nHeBzTxNAHqKwZsP4v8KcyUXr3XDSCtpVjH5NACGpX9YVHQA5vP?cluster=devnet).
+- **A buy the chain rejects:** with the app closed, the JitoSOL address was shared into it and the report opened directly. Sent anyway, `guard_begin` refused it with `MintAuthorityActive (6000)`. [Transaction](https://explorer.solana.com/tx/4mKFLJ5RbPRnaBsA6JFQ92dHTMGucQgNeQR9yLXQmRaP6DamLEK2Nq6sAnip8y9E4tgHBstMznRPGmLo87QS25LG?cluster=devnet).
+- **Rug alarm and guarded exit:** the operator pulled 60% of the liquidity out of the demo pool. The alarm was in the app 18 seconds later, and as an Android notification. The guarded exit started from the alarm sold the position for 0.1004 dSOL. [Transaction](https://explorer.solana.com/tx/49w21Fy7QFWg8EpRmPLbFgh6iiRTf2TiqiE1onqrNKSvgUoLv2gLCfDTMCv4mmgsEKs4UywsF2iRVxmY8tSCp3yp?cluster=devnet). The pool was restored afterwards.
+
+That run showed one fault: Settings said "v0.0.0". It was fixed, the APK was built again and signed with the release key, and that file is the one in the [1.0.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.0.0). The published file was then installed on the same clean emulator: it starts in 1.7 seconds, loads the prepared tokens and the TROLL report from the public backend, shows a live quote, connects to Fake Wallet, shows "v1.0.0" in Settings and opens a shared address from a cold start. No buy was sent with the published file itself.
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
-- The run used the debug build through the Expo development client. The grey gear button in the screenshots belongs to that client and is not part of the app. The release APK has not been built yet.
+- Sections 1 to 6 used the debug build through the Expo development client. The grey gear button in the screenshots belongs to that client and is not part of the app. Section 7 used the release APK.
+- The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
 - For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
 - One attempt failed before sending: the emulator lost DNS for a moment right after returning from the wallet. Nothing had been sent. Sending and confirming now retry, because once the wallet has signed, sending the same bytes again is harmless.
 

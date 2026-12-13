@@ -68,8 +68,8 @@ The instruction encoders are tested byte for byte against fixtures made with the
 
 ## Notes
 
-- The development client is used for now; the release APK is not built yet.
-- The Android package id is still the template's default and will change before the release.
+- The release APK is built from this folder (`cd android && ./gradlew assembleRelease`, for `arm64-v8a` and `x86_64`) and then signed with the release key, which is kept outside the repository. The published file is on the [releases page](https://github.com/sirius-labs-dev/guarded/releases). The development client is for development only.
+- The Android package id is `io.github.siriuslabsdev.guarded`.
 - `.skr` and Seeker Genesis Token lookups read mainnet through the public RPC, whichever cluster is selected.
   They use the connected wallet's public address only; nothing is signed. That RPC turns requests away now
   and then: the app retries twice, and without an answer shows no badge.
