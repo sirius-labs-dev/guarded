@@ -1,8 +1,8 @@
 # Guarded
 
-![A guarded buy refused on-chain: the REFUSED seal from the demo video](docs/media/guarded-refused.gif)
+[![A guarded buy refused on-chain: the REFUSED seal from the demo video](docs/media/guarded-refused.gif)](https://youtu.be/WSS7SAjsG5A)
 
-Demo video: (link coming soon)
+**Demo video (2:45, with captions):** [youtu.be/WSS7SAjsG5A](https://youtu.be/WSS7SAjsG5A)
 
 **A buy that obeys your rules, or does not happen.**
 
