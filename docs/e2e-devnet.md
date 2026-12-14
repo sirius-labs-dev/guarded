@@ -165,7 +165,7 @@ The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs
 - The identity check was looked at on 14 December 2026, with 1.2.0 on the clean emulator: disconnect in the Wallet tab, then connect again. Fake Wallet showed the icon, the name and the https address, but "Verification failed". Its verifier (`solana-mobile/digital-asset-links-android`) accepts `assetlinks.json` only when the type is exactly `application/json`, and Vercel serves static `.json` files as `application/json; charset=utf-8`. The site now sends the file from a small function with the exact type (`site/api/assetlinks.js`, routed by `site/vercel.json`); after that change Fake Wallet showed "Verification successful" and the connect went through. Nothing in the app changed.
 - The short vibration that goes with a verdict cannot be felt on an emulator.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
-- For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
+- For sections 1 to 5 the backend ran on the same computer as the emulator. From section 6 on, every run used the public backend only: section 6 repeats the core of it, and sections 7 to 10 cover the rest, including the faucet, rule changes, the rug alarm and the guarded exit.
 - One attempt failed before sending: the emulator lost DNS for a moment right after returning from the wallet. Nothing had been sent. Sending and confirming now retry, because once the wallet has signed, sending the same bytes again is harmless.
 
 ## Do it again
