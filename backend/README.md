@@ -77,7 +77,7 @@ What keeps the faucet from being emptied, strongest first:
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | The last 24 hourly closing prices, for the small price chart in the report. |
 | WebSocket `OnchainSimpleTokenPrice` (`wss://stream.coingecko.com/v1`) | The rug alarm: price and pool reserve of every watched token, pushed within seconds of a change. |
 
-All responses carry `attribution: "Data by CoinGecko API"` for the app to show next to the data.
+All responses carry `attribution: "Powered by CoinGecko API"` for the app to show next to the data.
 
 ## The attestation
 

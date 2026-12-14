@@ -10,7 +10,7 @@
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
       "package": "io.github.siriuslabsdev.guarded",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 3
     },
     "experiments": {
       "reactCompiler": true,
@@ -68,12 +68,21 @@
           "color": "#F0563A",
           "icon": "./assets/images/notification-icon.png"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "extraProguardRules": "# Mobile Wallet Adapter is reached reflectively; R8 must not strip or rename it.\n-keep class com.solana.mobilewalletadapter.** { *; }\n-keep class com.solanamobile.** { *; }"
+          }
+        }
       ]
     ],
     "scheme": "guarded",
     "slug": "guarded",
     "userInterfaceStyle": "dark",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

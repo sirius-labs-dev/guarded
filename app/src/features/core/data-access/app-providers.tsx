@@ -10,7 +10,9 @@ import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/c
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Guarded', uri: 'guarded://guarded' }
+// The wallet shows this during authorization. The site serves the icon and
+// /.well-known/assetlinks.json, which ties this address to the app's release certificate.
+const identity: AppIdentity = { name: 'Guarded', uri: 'https://guarded-seeker.vercel.app', icon: 'img/icon-180.png' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 

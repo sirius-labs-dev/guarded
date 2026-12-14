@@ -11,7 +11,7 @@ template (`npx solana-mobile@latest create`, `expo-kit-wallet`), with [@solana/k
 | **Guard** | Paste, scan or share a token address; the risk report; guarded buy and guarded exit; the result, with the chain's verdict and an explorer link. |
 | **Alarms** | The tokens being watched and the rug alarms raised for them, each with a guarded exit. Ten alarm slots, 25 for a wallet with a Seeker Genesis Token. |
 | **Rules** | Your limits as they stand in your rules account on-chain; changing them is a transaction your wallet signs. |
-| **Wallet** | From the template: connect, balance, activity. The wallet's `.skr` name in place of its address, and a "Seeker verified" badge when it holds a Seeker Genesis Token (both read on mainnet, nothing signed). |
+| **Wallet** | From the template: connect, balance, activity. The wallet's `.skr` name in place of its address, and a "Seeker Genesis Token" badge when it holds a Seeker Genesis Token (both read on mainnet, nothing signed). |
 | **Settings** | From the template: cluster and appearance. |
 
 Feature code is in `src/features/guard`; routes are in `src/app`.
@@ -34,7 +34,7 @@ npx expo start --dev-client   # start with --clear after changing styles
   over whatever screen is open.
 - **Seeker preview:** an emulator's wallet holds no Seeker Genesis Token and no `.skr` name. Start Metro with
   `EXPO_PUBLIC_SEEKER_PREVIEW=1 npx expo start --dev-client --clear` and a debug build answers those two
-  reads from a recorded mainnet mint, so the "Seeker verified" badge, the `.skr` name and the larger alarm
+  reads from a recorded mainnet mint, so the "Seeker Genesis Token" badge, the `.skr` name and the larger alarm
   allowance can be seen. Debug builds only; the Wallet tab says when it is on. See
   `src/features/wallet/data-access/mainnet-rpc.ts`.
 - **Wallet:** any Mobile Wallet Adapter wallet on devnet. On an emulator:

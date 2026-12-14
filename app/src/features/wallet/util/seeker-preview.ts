@@ -1,5 +1,5 @@
 // A stand-in for mainnet, for the two Seeker reads. An emulator's wallet holds no Seeker
-// Genesis Token and no .skr name, so the "Seeker verified" state could never be seen or
+// Genesis Token and no .skr name, so the "Seeker Genesis Token" badge could never be seen or
 // tested there. This answers the same RPC calls the official packages make:
 //
 //   - the Genesis Token mint is a real one, recorded from mainnet on 13 Dec 2026 (the

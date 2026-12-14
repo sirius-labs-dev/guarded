@@ -22,7 +22,7 @@ test('a report is built from CoinGecko token info and the largest SOL pool', asy
   assert.equal(report.symbol, 'PENGUIN');
   assert.equal(report.decimals, 6);
   assert.equal(report.pool?.address, POOL); // the SOL pool with the largest reserve, not the USDC pool
-  assert.equal(report.attribution, 'Data by CoinGecko API');
+  assert.equal(report.attribution, 'Powered by CoinGecko API');
   assert.equal(report.guardable, true);
   assert.equal(report.price.sol, 0.0000175293900565759);
 

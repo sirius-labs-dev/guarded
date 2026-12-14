@@ -8,7 +8,7 @@ export type Cluster = 'mainnet' | 'devnet';
 export const CLUSTERS: Cluster[] = ['mainnet', 'devnet'];
 
 export const WSOL = 'So11111111111111111111111111111111111111112';
-export const ATTRIBUTION = 'Data by CoinGecko API';
+export const ATTRIBUTION = 'Powered by CoinGecko API';
 
 export class HttpError extends Error {
   constructor(

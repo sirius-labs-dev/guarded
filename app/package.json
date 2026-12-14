@@ -16,8 +16,8 @@
     "web": "expo start --web",
     "test": "node --import tsx --test tests/*.test.ts"
   },
-  "displayName": "Guarded example",
-  "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
+  "displayName": "Guarded",
+  "description": "Guarded: buy long-tail Solana tokens through an on-chain guard that reverts the trade when your rules are broken.",
   "usecase": "Mobile",
   "keywords": [
     "expo",
@@ -46,6 +46,7 @@
     "@tanstack/react-query": "^5.100.14",
     "@wallet-ui/react-native-kit": "^4.4.1",
     "expo": "~58.0.20",
+    "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.15",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.13",

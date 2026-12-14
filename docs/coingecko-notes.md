@@ -16,7 +16,7 @@ Sources:
 | Question | Answer |
 |---|---|
 | Is WebSocket on our plan? | **Yes.** WebSocket comes with "Basic plan & above". The Analyst tier allows 10 connections and 100 subscriptions per channel per socket. It costs 0.1 credit per message and is beta (not covered by the SLA). |
-| WebSocket URL | `wss://stream.coingecko.com/v1`, with the `x-cg-pro-api-key` header (or the `x_cg_pro_api_key` query parameter, which is **server-side only**). Ping every 10 s. |
+| WebSocket URL | `wss://stream.coingecko.com/v1`, with the `x-cg-pro-api-key` header (or the `x_cg_pro_api_key` query parameter, which our backend uses and never logs). The server sends a JSON `{"type":"ping"}` every 10 s; no answer is needed (a socket stayed open 45 s without one on 14 Dec). |
 | WebSocket channels | `OnchainTrade` (G2), `OnchainPoolStats` (G5, pushed about 7 s after a swap), `OnchainSimpleTokenPrice` (G1), `OnchainOHLCV` (G3), `OnchainNewToken` (G4, Analyst and above). Pool key format: `solana:<pool_address>`. |
 | Liquidity events path | `GET /onchain/networks/solana/pools/{pool}/liquidity_events`. Parameters: `kind=add\|remove`, `volume_in_usd_greater_than`, `cursor`, `per_page` ≤ 50. Covers **only PumpSwap and Meteora DAMM v2**, with history from May 2026. **A direct source for the rug alarm** (large `remove` events). |
 
@@ -30,7 +30,7 @@ Sources:
 - **`/onchain/pools/megafilter`**: for "safer alternatives". Filters: `networks=solana`, `reserve_in_usd_min`, `pool_created_hour_min`, `top_10_holders_percentage_max`, `holder_count_min`, `sell_tax_percentage_max`, `checks=good_gt_score` (GT score ≥ 75). There is no mint/freeze authority filter, so check those ourselves.
 
 ## Rules from the Builder Kit page
-- Show "**Data by CoinGecko API**" wherever data appears. The attribution-guide URL in the docs returns 404, so find the right link before release.
+- Show "**Powered by CoinGecko API**", linked to https://www.coingecko.com/en/api, wherever data appears (attribution guide: https://brand.coingecko.com/resources/attribution-guide).
 - Never commit the key. Keep it in `.env` and provide an `.env.example`. A leaked key removes the entry.
 - A Builder Kit recipe with a new skin is not considered.
 

@@ -35,6 +35,7 @@ import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
 import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
 import { palette } from '@/features/shell/util/palette'
 import { useSeeker } from '@/features/wallet/data-access/use-seeker'
+import { formatError } from '@/features/wallet/util/format-error'
 
 const SPEND_CHOICES = ['0.05', '0.1', '0.5']
 const MIN_FEE_LAMPORTS = 2_000_000n
@@ -55,7 +56,7 @@ function problemText(error: unknown): string {
   if (error instanceof TradeProblem || error instanceof BackendError) {
     return error.message
   }
-  const message = error instanceof Error ? error.message : String(error)
+  const message = formatError(error)
   if (/cancel|declin|reject|denied|not authorized/i.test(message)) {
     return 'The wallet did not sign. Nothing was sent.'
   }

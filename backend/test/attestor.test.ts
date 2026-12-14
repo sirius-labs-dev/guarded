@@ -43,7 +43,7 @@ test('the attestor signs the CoinGecko figures for a token', async () => {
   const hash = createHash('sha256').update(a.raw.map((r) => r.body).join('\n')).digest().subarray(0, 16);
   assert.deepEqual(message.subarray(64, 80), hash);
   assert.equal(a.fields.rawHash, hash.toString('hex'));
-  assert.equal(a.attribution, 'Data by CoinGecko API');
+  assert.equal(a.attribution, 'Powered by CoinGecko API');
 
   // The CoinGecko key goes out in a header only, and never comes back.
   const coingecko = calls.filter((c) => c.url.includes('coingecko'));

@@ -75,7 +75,7 @@ The app never talks to CoinGecko directly and holds no API key: the key lives on
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/hour` | The 24-hour price chart in the report. |
 | WebSocket `OnchainSimpleTokenPrice` | The rug alarm: price and pool reserve of every watched token. |
 
-The same figures are used three times: shown in the report, compared with your rules before you sign, and signed into the snapshot that the guard program enforces on-chain. "Data by CoinGecko API" is shown wherever the data is on screen. More in [backend/README.md](backend/README.md).
+The same figures are used three times: shown in the report, compared with your rules before you sign, and signed into the snapshot that the guard program enforces on-chain. "Powered by CoinGecko API" is shown wherever the data is on screen. More in [backend/README.md](backend/README.md).
 
 ## How Solana Mobile is used
 
@@ -83,7 +83,7 @@ The same figures are used three times: shown in the report, compared with your r
 - **Mobile Wallet Adapter** connects the wallet and signs every transaction the app sends: the guarded buy, the guarded exit, and creating or changing the rules account. Tested with Fake Wallet on a clean emulator.
 - **Android share target:** in any app or browser, tap Share and choose Guarded; the report for the address or link opens straight away. Pasting an address works too, and there is a QR scanner.
 - **Local notifications** for rug alarms, with a tap that opens the guarded exit.
-- **Seeker Genesis Token and `.skr` name:** a wallet that holds a Genesis Token gets a "Seeker verified" badge and more rug-alarm slots, and its `.skr` name is shown in place of its address. Nothing is locked without one. See [Seeker Genesis Token and `.skr` names](#seeker-genesis-token-and-skr-names).
+- **Seeker Genesis Token and `.skr` name:** a wallet that holds a Genesis Token gets a "Seeker Genesis Token" badge and more rug-alarm slots, and its `.skr` name is shown in place of its address. Nothing is locked without one. See [Seeker Genesis Token and `.skr` names](#seeker-genesis-token-and-skr-names).
 - **dApp Store:** the listing, its images and the policy pages are prepared and checked; nothing is published. See [dApp Store readiness](#dapp-store-readiness).
 
 ## Seeker Genesis Token and `.skr` names
@@ -92,12 +92,12 @@ With a wallet connected, the app reads two things from **mainnet**, using the wa
 
 | What is read | With | Result in the app |
 |---|---|---|
-| Does the wallet hold a Seeker Genesis Token? | `@solana-mobile/skr-genesis-token`, which checks the token's group on-chain (the template's `use-has-seeker-genesis-token` hook) | A **Seeker verified** badge on the Wallet and Alarms tabs, and **25 rug-alarm slots instead of 10** |
+| Does the wallet hold a Seeker Genesis Token? | `@solana-mobile/skr-genesis-token`, which checks the token's group on-chain (the template's `use-has-seeker-genesis-token` hook) | A **Seeker Genesis Token** badge on the Wallet and Alarms tabs, and **25 rug-alarm slots instead of 10** |
 | The wallet's primary `.skr` name | `@solana-mobile/skr-domain` (the template's `use-get-primary-skr-domain` hook) | The name is shown in place of the address, on the Wallet tab and on the "What you sign" line of a buy or exit |
 
 Without a Genesis Token nothing is locked: judge mode and every feature work the same, with the standard ten alarm slots. Tokens bought through the guard are always watched and use no slot. If mainnet cannot be read, the app shows no badge and the standard allowance.
 
-<img src="docs/screens/21-seeker-verified-preview.png" alt="Wallet tab with the Seeker verified badge, in a debug preview" width="270">
+<img src="docs/screens/21-seeker-verified-preview.png" alt="Wallet tab with the Seeker Genesis Token badge, in a debug preview" width="270">
 
 *The Wallet tab in a debug build started with the preview switch (below). The emulator's wallet holds no Genesis Token, so this screen is answered from a recorded mainnet mint, and the amber line on it says so.*
 

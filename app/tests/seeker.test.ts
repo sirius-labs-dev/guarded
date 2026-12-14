@@ -48,7 +48,7 @@ async function seekerOf(preview?: SeekerPreview) {
 test('a wallet that holds a Genesis Token shows the badge and gets more alarm slots', async () => {
   const seeker = await seekerOf()
   assert.equal(seeker.verified, true)
-  assert.equal(seeker.badge, 'Seeker verified')
+  assert.equal(seeker.badge, 'Seeker Genesis Token')
   assert.equal(seeker.alarmSlots, ALARM_SLOTS.seeker)
   assert.ok(ALARM_SLOTS.seeker > ALARM_SLOTS.standard)
 

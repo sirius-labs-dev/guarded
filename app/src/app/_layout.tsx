@@ -120,7 +120,7 @@ function AppTabs() {
             title: 'Wallet',
           }}
         />
-        {/* The template's developer tools stay reachable by link, but are not a tab. */}
+        {/* The template's developer tools: not a tab, and only reachable in a debug build. */}
         <Tabs.Screen name="tools" options={{ href: null }} />
         <Tabs.Screen
           name="settings"

@@ -4,7 +4,9 @@
 /** How many tokens one installation can ask the rug alarm to watch. */
 export const ALARM_SLOTS = { seeker: 25, standard: 10 } as const
 
-export const SEEKER_BADGE = 'Seeker verified'
+// Read from the chain on the phone, without a signed sign-in: it says what the wallet holds,
+// not that the device was verified.
+export const SEEKER_BADGE = 'Seeker Genesis Token'
 
 export type SeekerRead = {
   /** The wallet's primary .skr name; null when it has none, undefined while unknown. */

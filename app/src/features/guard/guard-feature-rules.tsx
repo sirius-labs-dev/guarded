@@ -25,6 +25,7 @@ import { ShellUiProgress } from '@/features/shell/ui/shell-ui-progress'
 import { ShellUiSection } from '@/features/shell/ui/shell-ui-section'
 import { ShellUiText } from '@/features/shell/ui/shell-ui-text'
 import { palette } from '@/features/shell/util/palette'
+import { formatError } from '@/features/wallet/util/format-error'
 
 /** Rent of a rules account plus the fee, with room to spare. */
 const MIN_LAMPORTS = 3_000_000n
@@ -40,7 +41,7 @@ function problemText(error: unknown): string {
   if (error instanceof SendProblem || error instanceof BackendError) {
     return error.message
   }
-  const message = error instanceof Error ? error.message : String(error)
+  const message = formatError(error)
   if (/cancel|declin|reject|denied|not authorized/i.test(message)) {
     return 'The wallet did not sign. Nothing changed.'
   }
