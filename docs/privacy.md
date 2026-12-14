@@ -31,7 +31,8 @@ Like any server, the backend and these services see the IP address a request com
 ## What is kept
 
 - **On your phone:** your settings, the list of watched tokens, past alarms and the random
-  id. Removing the app removes them.
+  id. Removing the app removes them. If Android backup is on for your Google account,
+  Android may include them in that backup, which Guarded neither reads nor controls.
 - **On Guarded's backend:** the watch list and recent alarms stored under your random id,
   until you stop watching, or until the server restarts (it keeps no database). Request
   counts per IP address are held in memory for up to a day to limit abuse, and are never
