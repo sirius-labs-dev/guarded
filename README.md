@@ -211,6 +211,6 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 
 Licensed under the [MIT License](LICENSE).
 
-Token and market data by [CoinGecko API](https://www.coingecko.com/en/api).
+[Powered by CoinGecko API](https://www.coingecko.com/en/api).
 
 The interface is set in Spectral, IBM Plex Sans and IBM Plex Mono, used under the SIL Open Font License.
