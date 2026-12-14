@@ -61,3 +61,12 @@ Script: `spikes/tx-size/measure.mjs` (`cd spikes/tx-size && npm start`).
 - The two "vault" accounts in `guard_begin` are stand-ins taken from the swap instruction. The real program has to know which accounts are the pool reserves for each DEX: Meteora DLMM, Whirlpool, Raydium, PumpSwap. It needs a per-DEX layout table; or the vaults can be passed as accounts and their owner and mint checked.
 - Token-2022 mints use a different ATA derivation. Size impact is about zero, but `guard_end` must handle both token programs.
 - Compute units have not been measured yet: Ed25519 introspection plus two account reads. Check this in the program's tests.
+
+## Since then
+
+The measurements above are from the spike and stay as they were. What became of the decisions and the open questions:
+
+- **Pool vaults:** the vaults are passed as accounts. The program checks that they are token accounts for the token and the quote mint under one authority and not the user's (`InvalidPoolVault`), and after the swap that the trade really went through them (`SwapBypassedPool`). See `docs/guard-program.md`.
+- **Token-2022:** handled, including its extensions; the local tests buy a Token-2022 mint.
+- **Compute units:** measured, about 16k for `guard_begin` and 7k for `guard_end` (`docs/guard-program.md`).
+- **Routes:** the guard binds one pool, so every Jupiter call asks for a single-pool route with `maxAccounts=24` (`backend/src/quote.ts`, `scripts/jupiter-fork.ts`). The fallback chain of decision 2 was not built: the app's mainnet mode is view-only and never builds a transaction. With real Jupiter swaps on copied mainnet pools, guarded buys were 874–1081 bytes, inside the 1232-byte limit.
