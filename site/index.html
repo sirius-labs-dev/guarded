@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guarded: a buy that obeys your rules, or does not happen</title>
-<meta name="description" content="A native Android app for buying long-tail Solana tokens. A CoinGecko risk report, then a guarded buy that the Solana program undoes on-chain when your rules are broken.">
+<meta name="description" content="A native Android app for buying long-tail Solana tokens. A CoinGecko risk report, then a guarded buy that a Solana program refuses on-chain when your rules are broken.">
 <meta name="theme-color" content="#0B100E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Guarded: a buy that obeys your rules, or does not happen">
@@ -20,333 +20,307 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Spectral:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#0B100E; --surface:#121916; --bone:#EDE8DC; --muted:#9BA39D; --faint:#78817B;
-  --hair:#2A2F2C; --sep:#3A403C; --refused:#F0563A; --passed:#35C28F; --unknown:#D9A441;
+  --ink:#0B100E; --surface:#121916; --bone:#EDE8DC; --paper:#E9E3D5; --muted:#9BA39D; --faint:#78817B;
+  --hair:#2A2F2C; --sep:#3A403C; --refused:#F0563A; --stamp:#D8452B; --passed:#35C28F; --passed-ink:#1E7D58;
   --serif:"Spectral",Georgia,serif; --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
   --pad:clamp(20px,5vw,56px);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--ink);color:var(--bone);font:400 16px/1.6 var(--sans)}
+body{margin:0;background:var(--ink);color:var(--bone);font:400 16px/1.6 var(--sans);overflow-x:hidden}
 a{color:var(--bone);text-decoration-color:var(--sep);text-underline-offset:3px}
-a:hover{text-decoration-color:var(--bone)}
+a:hover{text-decoration-color:currentColor}
 a:focus-visible,button:focus-visible{outline:2px solid var(--bone);outline-offset:3px;border-radius:4px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 var(--pad)}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:22px;padding-bottom:22px}
+h1,h2{font-family:var(--serif);font-weight:500;margin:0;letter-spacing:-.01em}
+
+/* top */
+.top{display:flex;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:22px}
 .brand{display:flex;align-items:center;gap:10px;font:500 15px var(--sans);text-decoration:none}
 .brand img{width:28px;height:28px;border-radius:7px}
-.top nav{display:flex;gap:20px;font-size:14px;color:var(--muted)}
-.top nav a{color:var(--muted);text-decoration:none}
-.top nav a:hover{color:var(--bone)}
-.eyebrow{font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 18px}
-h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(36px,6.2vw,64px);line-height:1.05}
-h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15}
-.lede{font-size:clamp(17px,1.9vw,19px);color:var(--muted);max-width:34em;margin:22px 0 30px}
-.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(28px,5vw,64px);align-items:center;padding-top:clamp(24px,6vw,72px);padding-bottom:clamp(48px,7vw,88px)}
-.actions{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;font:500 15px var(--sans);text-decoration:none;border:1px solid var(--sep);color:var(--bone);transition:transform .12s ease,border-color .15s ease,background-color .15s ease}
-.btn:hover{border-color:var(--muted)}
+.top .apk{font-size:14px;color:var(--muted)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,72px);align-items:center;padding-top:clamp(16px,4vw,48px);padding-bottom:clamp(56px,8vw,104px)}
+h1{font-size:clamp(38px,5.6vw,60px);line-height:1.04}
+.hero p{font-size:18px;color:var(--muted);margin:22px 0 30px;max-width:27em}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:12px;background:var(--bone);color:var(--ink);font:500 15px var(--sans);text-decoration:none;transition:transform .12s ease,background-color .15s ease}
+.btn:hover{background:#fff}
 .btn:active{transform:scale(.97)}
-.btn.primary{background:var(--bone);color:var(--ink);border-color:var(--bone)}
-.btn.primary:hover{background:#fff}
-.btn small{font:400 13px var(--mono);opacity:.7}
-.meta{margin-top:16px;font:400 13px var(--mono);color:var(--faint)}
-.video{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--hair);background:#000}
+.btn span{font:400 13px var(--mono);opacity:.65}
+.textlink{font-size:15px;color:var(--bone)}
+.fine{margin-top:18px;font-size:13px;color:var(--faint)}
+
+.stage{position:relative;display:flex;justify-content:flex-start;align-items:flex-start;min-height:560px}
+.phone{width:min(300px,58%);border-radius:30px;border:1px solid var(--sep);overflow:hidden;background:var(--surface);box-shadow:0 30px 80px rgba(0,0,0,.45);flex:none}
+.phone img{display:block;width:100%;height:auto}
+.slip{position:absolute;right:0;bottom:-36px;width:min(330px,62%)}
+
+/* receipt */
+.receipt{position:relative;background:var(--paper);color:#1B201D;font:400 12.5px/1.55 var(--mono);padding:22px 22px 30px;
+  -webkit-mask:radial-gradient(6px at 50% calc(100% + 2px),#0000 97%,#000) 0 0/14px 100% repeat-x;
+          mask:radial-gradient(6px at 50% calc(100% + 2px),#0000 97%,#000) 0 0/14px 100% repeat-x;
+  box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.receipt .r-head{display:flex;justify-content:space-between;gap:10px;font-weight:500;letter-spacing:.04em;padding-bottom:12px;margin-bottom:12px;border-bottom:1px dashed #9a9586}
+.receipt dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}
+.receipt dt{color:#6A6F69}
+.receipt dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.receipt .wide{grid-column:1/-1;text-align:left}
+.receipt dd.wide{margin-bottom:4px}
+.receipt .r-total{margin-top:12px;padding-top:12px;border-top:1px dashed #9a9586}
+.receipt .r-sig{margin-top:12px;font-size:11.5px;color:#4A4F4A;overflow-wrap:anywhere}
+.receipt .r-sig a{color:#1B201D;text-decoration-color:#9a9586}
+.receipt .r-live{margin-top:10px;font-size:11px;color:#6A6F69;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#B8B2A3;flex:none}
+.live .dot{background:var(--passed-ink)}
+.code{font-weight:500}
+.refused .code{color:#B23A22}
+.passed .code{color:var(--passed-ink)}
+
+.seal{position:absolute;z-index:2;width:140px;height:140px;color:var(--stamp);right:-30px;top:-62px;transform:rotate(-8deg);opacity:.95}
+.seal .seal-core{fill:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  .seal{animation:stamp .34s cubic-bezier(.23,1,.32,1) .5s both}
+  @keyframes stamp{0%{opacity:0;transform:rotate(-2deg) scale(1.3)}45%{opacity:.92;transform:rotate(-5deg) scale(1.12)}100%{opacity:.92;transform:rotate(-8deg) scale(1)}}
+}
+
+/* video */
+.video-sec{padding-bottom:clamp(56px,8vw,96px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(24px,4vw,56px);align-items:end}
+.video-sec h2{margin-bottom:12px}
+.video{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--hair);background:#000}
 .video button{all:unset;cursor:pointer;position:absolute;inset:0;display:block}
 .video img{width:100%;height:100%;object-fit:cover;display:block}
-.video .play{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:48px;height:48px;border-radius:999px;background:rgba(11,16,14,.85);border:1px solid var(--sep);color:var(--bone);transition:transform .15s ease}
+.video .play{position:absolute;right:18px;top:18px;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(11,16,14,.85);border:1px solid var(--sep);color:var(--bone);transition:transform .15s ease}
 .video button:hover .play{transform:scale(1.06)}
-.video .play svg{width:26px;height:26px}
+.video .play svg{width:28px;height:28px}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.video-note{margin:10px 2px 0;font-size:13px;color:var(--faint)}
-section.block{border-top:1px solid var(--hair);padding-top:clamp(40px,6vw,64px);padding-bottom:clamp(40px,6vw,64px)}
-.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px);margin-bottom:34px}
-.head p{margin:0;color:var(--muted);max-width:36em}
-ol.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px;border-top:1px solid var(--hair)}
-ol.steps li{min-width:0;padding:22px 0 8px;border-bottom:1px solid var(--hair)}
-ol.steps li:nth-last-child(-n+2){border-bottom:0}
-.n{font:500 13px var(--mono);color:var(--faint)}
-ol.steps h3{font:500 17px/1.35 var(--sans);margin:6px 0 8px}
-ol.steps p{margin:0 0 12px;color:var(--muted);font-size:15px}
-code,.mono{font-family:var(--mono);font-size:.88em}
-.cmd{display:flex;align-items:flex-start;gap:8px;margin:6px 0 14px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--hair);font:400 13px/1.45 var(--mono);color:var(--bone)}
-.cmd span{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;padding-top:2px}
-.copy{all:unset;cursor:pointer;font:500 12px var(--sans);color:var(--muted);padding:4px 8px;border-radius:6px;border:1px solid var(--sep);flex:none}
+.caption{font-size:15px;color:var(--muted);margin:0}
+.caption a{display:inline-block;margin-top:12px}
+
+/* try */
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);border-top:1px solid var(--hair);padding-top:clamp(48px,7vw,80px);padding-bottom:clamp(48px,7vw,80px)}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.12}
+.try .lead{color:var(--muted);margin:18px 0 0;max-width:30em}
+.prose p{margin:0 0 18px;color:var(--bone)}
+.prose p.quiet{color:var(--muted);font-size:15px}
+.cmd{display:flex;align-items:center;gap:10px;margin:-6px 0 22px;padding:11px 12px 11px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--hair);font:400 13px/1.45 var(--mono)}
+.cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap}
+.copy{all:unset;cursor:pointer;font:500 12px var(--sans);color:var(--muted);padding:5px 9px;border-radius:6px;border:1px solid var(--sep);flex:none}
 .copy:hover{color:var(--bone)}
-.callout{margin-top:26px;color:var(--muted);font-size:14px;max-width:52em}
-.callout b{color:var(--unknown);font-weight:500;margin-right:8px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-align:left;padding:0 16px 12px 0;border-bottom:1px solid var(--sep)}
-td{padding:16px 16px 16px 0;border-bottom:1px solid var(--hair);vertical-align:top}
-td .sub{display:block;color:var(--faint);font-size:13px;margin-top:2px}
-.verdict{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.v-pass{color:var(--passed)} .v-ref{color:var(--refused)}
-.err{font-family:var(--mono);font-size:13px;color:var(--bone)}
-.tx{font-family:var(--mono);font-size:13px;white-space:nowrap}
-.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:44px}
-.shots figure{margin:0}
-.shots img{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--hair);background:var(--surface)}
-.shots figcaption{margin-top:10px;font-size:13px;color:var(--faint)}
-.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--hair);border-radius:14px;overflow:hidden;margin-bottom:30px}
-.flow div{padding:18px;border-right:1px solid var(--hair)}
-.flow div:last-child{border-right:0}
-.flow b{display:block;font:500 14px var(--mono);margin-bottom:6px}
-.flow span{font-size:14px;color:var(--muted)}
-.flow .swap{background:var(--surface)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px)}
-.two h3{font:500 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:0 0 12px}
-ul.plain{list-style:none;margin:0;padding:0}
-ul.plain li{padding:12px 0;border-bottom:1px solid var(--hair);color:var(--muted);font-size:15px}
-ul.plain li strong{color:var(--bone);font-weight:500}
-.check td:first-child{width:42%;color:var(--bone)}
-.check td:last-child{color:var(--muted)}
-.ok{color:var(--passed);font-family:var(--mono);margin-right:8px}
-footer{border-top:1px solid var(--hair);padding-top:32px;padding-bottom:48px;color:var(--faint);font-size:13px}
-footer p{margin:0 0 8px}
+
+/* more receipts */
+.more{border-top:1px solid var(--hair);padding-top:clamp(48px,7vw,80px);padding-bottom:clamp(48px,7vw,80px)}
+.more .intro{max-width:40em;color:var(--muted);margin:16px 0 40px}
+.slips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start}
+.slips .receipt{font-size:11.5px;padding:18px 16px 26px;box-shadow:none}
+.slips .receipt:nth-child(2){margin-top:28px}
+.slips .receipt:nth-child(3){margin-top:10px}
+.slips .receipt:nth-child(4){margin-top:40px}
+.slips .what{font-family:var(--sans);font-size:13px;line-height:1.45;color:#3E433E;margin:0 0 12px}
+
+/* links */
+.links{border-top:1px solid var(--hair);padding-top:clamp(40px,6vw,64px);padding-bottom:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px}
+.links ul{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+.links li{break-inside:avoid;padding:0 0 14px}
+.links li a{font-size:15px}
+.links li span{display:block;font-size:13px;color:var(--faint)}
+footer{padding-top:28px;padding-bottom:48px;color:var(--faint);font-size:13px}
+footer p{margin:0 0 6px}
 footer a{color:var(--muted)}
+
 @media (max-width:900px){
-  .hero,.head,.two{grid-template-columns:1fr}
-  .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .flow{grid-template-columns:1fr 1fr}
-  .flow div:nth-child(2){border-right:0}
-  .flow div:nth-child(-n+2){border-bottom:1px solid var(--hair)}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .stage{min-height:0;max-width:560px}
+  .try,.links,.video-sec{grid-template-columns:minmax(0,1fr)}
+  .slips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .slips .receipt:nth-child(n){margin-top:0}
+  .slips .receipt:nth-child(even){margin-top:24px}
 }
-@media (max-width:620px){
-  .top nav{display:none}
-  ol.steps{grid-template-columns:minmax(0,1fr)}
-  ol.steps li:nth-last-child(2){border-bottom:1px solid var(--hair)}
-  .btn{flex:1 1 auto;justify-content:center}
-  table.proof thead{display:none}
-  table.proof tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--hair)}
-  table.proof td{border:0;padding:0}
-  table.proof td:nth-child(2){grid-column:1/-1}
-  table.proof td:nth-child(3){grid-column:1/-1}
-  table.proof td:nth-child(4){grid-column:1/-1}
-  .check td:first-child{width:auto}
-  .check tr{display:block;padding:12px 0;border-bottom:1px solid var(--hair)}
-  .check td{display:block;border:0;padding:2px 0}
+@media (max-width:560px){
+  .stage{flex-direction:column;align-items:flex-start}
+  .phone{width:72%}
+  .slip{position:relative;bottom:auto;right:auto;width:88%;margin:-150px 0 0 auto}
+  .seal{width:112px;height:112px;right:-10px;top:-50px}
+  .slips{grid-template-columns:minmax(0,1fr)}
+  .slips .receipt:nth-child(even){margin-top:0}
+  .links ul{columns:1}
+  .video .play{top:auto;right:10px;bottom:10px;width:42px;height:42px}
+  .video .play svg{width:22px;height:22px}
+  .btn{flex:1 1 100%;justify-content:center}
 }
-@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.btn,.video .play{transition:none}.btn:active{transform:none}}
 </style>
 </head>
 <body>
 
 <header class="wrap top">
-  <a class="brand" href="#"><img src="/img/icon-180.png" alt="" width="28" height="28">Guarded</a>
-  <nav aria-label="Sections">
-    <a href="#try">Try it</a>
-    <a href="#proof">On-chain proof</a>
-    <a href="#how">How it works</a>
-    <a href="#checklist">Checklist</a>
-  </nav>
+  <a class="brand" href="/"><img src="/img/icon-180.png" alt="" width="28" height="28">Guarded</a>
+  <a class="apk" href="https://github.com/sirius-labs-dev/guarded">GitHub</a>
 </header>
 
 <main>
 <section class="wrap hero">
   <div>
-    <p class="eyebrow">Seeker Mobile Apps · CoinGecko API × Superteam Long Tail</p>
     <h1>A buy that obeys your rules, or does not happen.</h1>
-    <p class="lede">Guarded is a native Android app for buying long-tail Solana tokens from your phone. Share a token into it for a plain-language CoinGecko risk report. Tap Guarded buy and a small Solana program rides inside the same transaction as the swap. If the trade breaks your rules, the chain undoes all of it.</p>
+    <p>Guarded is an Android app for buying long-tail Solana tokens from your phone. It reads the token on CoinGecko before you buy, and a small Solana program checks your rules inside the trade itself. This JitoSOL buy was sent anyway. The chain refused it.</p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/sirius-labs-dev/guarded/releases/download/v1.1.0/guarded-1.1.0.apk">Download APK <small>1.1.0 · 93 MB</small></a>
-      <a class="btn" href="https://github.com/sirius-labs-dev/guarded">Source on GitHub</a>
+      <a class="btn" href="https://github.com/sirius-labs-dev/guarded/releases/download/v1.1.0/guarded-1.1.0.apk">Download the APK <span>93 MB</span></a>
+      <a class="textlink" href="#video">Watch the demo, 2:45</a>
     </div>
-    <p class="meta">Android 7+ · arm64 phones and x86_64 emulators · devnet judge mode</p>
+    <p class="fine">Version 1.1.0 for Android 7 and newer. Runs on devnet with test funds from the app.</p>
   </div>
+
+  <div class="stage">
+    <div class="phone"><img src="/img/12-chain-rejected-mint.webp" alt="Guarded's result screen: the chain stopped this buy because the token's mint authority is live" width="540" height="1200"></div>
+    <div class="slip">
+      <article class="receipt refused" data-sig="2gtLK7gWBAbhVaamx8Sj5qtfjZcaSD3cH5FadJfndS656HzYk5ZMcQEpF7YyCe2b72LfDK5fheRjMvY5WfGf33pC" aria-label="On-chain record of the refused JitoSOL buy">
+        <div class="r-head"><span>GUARDED BUY</span><span>DEVNET</span></div>
+        <dl>
+          <dt>Token</dt><dd>JitoSOL mirror</dd>
+          <dt>Stopped in</dt><dd>guard_begin</dd>
+          <dt>Rule</dt><dd>Mint authority is live</dd>
+          <dt class="wide">Program error</dt><dd class="code wide" data-f="err">6000 MintAuthorityActive</dd>
+          <dt>Slot</dt><dd data-f="slot">532,719,346</dd>
+          <dt>Time</dt><dd data-f="time">13 Dec 18:56 UTC</dd>
+        </dl>
+        <dl class="r-total">
+          <dt>Swap</dt><dd>undone with the check</dd>
+          <dt>Network fee</dt><dd data-f="fee">0.00001 SOL</dd>
+        </dl>
+        <div class="r-sig">2gtLK7gW…WfGf33pC · <a href="https://explorer.solana.com/tx/2gtLK7gWBAbhVaamx8Sj5qtfjZcaSD3cH5FadJfndS656HzYk5ZMcQEpF7YyCe2b72LfDK5fheRjMvY5WfGf33pC?cluster=devnet">Explorer</a></div>
+        <div class="r-live"><span class="dot"></span><span data-f="status">As recorded on 13 Dec</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="wrap video-sec" id="video">
   <div>
-    <div class="video" id="video">
-      <button type="button" aria-label="Play the demo video (2 minutes 45 seconds)">
-        <img src="/img/video-poster.webp" alt="" width="960" height="540">
-        <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8.2v7.6L16 12z" fill="currentColor"/></svg></span>
-      </button>
-    </div>
-    <p class="video-note">Demo video, 2:45, with captions. Tap to play, or open it on <a href="https://youtu.be/WSS7SAjsG5A">YouTube</a>.</p>
+    <h2>The demo</h2>
+    <p class="caption">Two minutes forty-five, with captions. A buy that passes, two the chain refuses, then a rug alarm and the way out.<br><a href="https://youtu.be/WSS7SAjsG5A">Open on YouTube</a></p>
+  </div>
+  <div class="video">
+    <button type="button" aria-label="Play the demo video, 2 minutes 45 seconds">
+      <img src="/img/video-poster.webp" alt="" width="960" height="540" loading="lazy">
+      <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5v11L18 12z" fill="currentColor"/></svg></span>
+    </button>
   </div>
 </section>
 
-<section class="wrap block" id="try">
-  <div class="head">
-    <h2>Try it in three minutes</h2>
-    <p>Judge mode is the default. The report is the real mainnet token's live CoinGecko data; the buy runs on devnet against a mirror of that token, through the same guard program. Test funds come from a button in the app.</p>
+<section class="wrap try" id="try">
+  <div>
+    <h2>Try the refusal yourself</h2>
+    <p class="lead">The report uses live CoinGecko data for the real token. The buy runs on devnet against a mirror of it, through the same guard program, so a judge can sign real transactions without spending anything.</p>
   </div>
-  <ol class="steps">
-    <li>
-      <span class="n">01</span>
-      <h3>Install the APK</h3>
-      <p>On a phone, allow installs from unknown sources and open the file. On an emulator:</p>
-      <div class="cmd"><span>adb install guarded-1.1.0.apk</span><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li>
-      <span class="n">02</span>
-      <h3>Add a wallet</h3>
-      <p>Any Mobile Wallet Adapter wallet on devnet. On an emulator, Fake Wallet:</p>
-      <div class="cmd"><span>npx solana-mobile@latest device install fakewallet</span><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li>
-      <span class="n">03</span>
-      <h3>Buy TROLL</h3>
-      <p>Tap TROLL on the first screen, then the buy button, then <strong>Get test funds</strong>, and sign once in the wallet. The buy passes.</p>
-    </li>
-    <li>
-      <span class="n">04</span>
-      <h3>Buy JitoSOL anyway</h3>
-      <p>The report says no. Send it anyway: the guard program reads the mint on-chain and the chain refuses the buy. The app links the transaction.</p>
-    </li>
-  </ol>
-  <p class="callout"><b>Note</b> The backend runs on a free instance that sleeps. If the first screen says “Waking the server”, give it 20 to 30 seconds.</p>
-</section>
-
-<section class="wrap block" id="proof">
-  <div class="head">
-    <h2>What the chain stopped</h2>
-    <p>A refused buy is sent without the RPC pre-check, so it lands on-chain and anyone can look it up. The refusal is a fact of the chain, not something the app claims. These are real devnet transactions from the tests of the released app.</p>
-  </div>
-  <table class="proof">
-    <thead><tr><th>Token</th><th>What happened</th><th>Verdict</th><th>Transaction</th></tr></thead>
-    <tbody>
-      <tr>
-        <td>TROLL<span class="sub">healthy token</span></td>
-        <td>Every rule held; rules account created in the same transaction.</td>
-        <td><span class="verdict v-pass">Passed</span></td>
-        <td><a class="tx" href="https://explorer.solana.com/tx/yWAhMPfbTWb1rUadUWmENTimjvipZ17y5euRNeeCZPMk63Wgz82BEj3vaVaEo8HQSeqzmpoQiY3zfxuj3k52cQZ?cluster=devnet">yWAhMPfb…</a></td>
-      </tr>
-      <tr>
-        <td>JitoSOL<span class="sub">mint authority is live</span></td>
-        <td><code>guard_begin</code> read the mint account on-chain. <span class="err">6000 MintAuthorityActive</span></td>
-        <td><span class="verdict v-ref">Refused</span></td>
-        <td><a class="tx" href="https://explorer.solana.com/tx/2gtLK7gWBAbhVaamx8Sj5qtfjZcaSD3cH5FadJfndS656HzYk5ZMcQEpF7YyCe2b72LfDK5fheRjMvY5WfGf33pC?cluster=devnet">2gtLK7gW…</a></td>
-      </tr>
-      <tr>
-        <td>CATE<span class="sub">pool fills 30% worse</span></td>
-        <td>The report was clean; <code>guard_end</code> measured what arrived. <span class="err">6018 PriceGapTooWide</span></td>
-        <td><span class="verdict v-ref">Refused</span></td>
-        <td><a class="tx" href="https://explorer.solana.com/tx/2ZkRt3FAqn4rc2CeY7thiAbNLtuTDJjnW7FYHQniDXmXKvGwk3bA3SWJDEF83Gh5A1PovTEc81E5KeoJXrNzcaEE?cluster=devnet">2ZkRt3FA…</a></td>
-      </tr>
-      <tr>
-        <td>TROLL<span class="sub">your own rule, tightened</span></td>
-        <td>Top-10 holder limit set to 30% in the Rules tab, then the same buy. <span class="err">6016 HolderConcentrationTooHigh</span></td>
-        <td><span class="verdict v-ref">Refused</span></td>
-        <td><a class="tx" href="https://explorer.solana.com/tx/zw9y4gNAsaiFDrzwLTwNaRAWUQyM1EcLejd6ZGoG4JCwWhAo5jeqAnMN98Y2tXnwQHiKZN5G9RYR685fNtorGw5?cluster=devnet">zw9y4gNA…</a></td>
-      </tr>
-      <tr>
-        <td>TROLL<span class="sub">rug alarm</span></td>
-        <td>60% of the pool's liquidity pulled; alarm and notification about 15 s later; guarded exit from the alarm.</td>
-        <td><span class="verdict v-pass">Sold</span></td>
-        <td><a class="tx" href="https://explorer.solana.com/tx/5dCb91Q8o7VtB5Q4yL2WTk4pM32HESxNfmrfi66ntaTWGBAU56yhE8s7uiJFM7jjdBf3SE7btm2po1r2UAAs4aQv?cluster=devnet">5dCb91Q8…</a></td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="shots">
-    <figure><img src="/img/02-report-pass.webp" alt="Risk report for a token: verdict, each rule with its source" width="540" height="1200" loading="lazy"><figcaption>The report, every line sourced</figcaption></figure>
-    <figure><img src="/img/08-price-warning.webp" alt="Buy screen warning that the quote is past the price limit" width="540" height="1200" loading="lazy"><figcaption>Checked before you sign</figcaption></figure>
-    <figure><img src="/img/12-chain-rejected-mint.webp" alt="Result screen: the chain stopped this buy, with the rule and the program error" width="540" height="1200" loading="lazy"><figcaption>The chain said no</figcaption></figure>
-    <figure><img src="/img/15-alarms.webp" alt="Alarms tab with a rug alarm and a guarded exit button" width="540" height="1200" loading="lazy"><figcaption>Rug alarm, one-tap exit</figcaption></figure>
+  <div class="prose">
+    <p>Install the APK on an Android phone or emulator. On an emulator:</p>
+    <div class="cmd"><code>adb install guarded-1.1.0.apk</code><button class="copy" type="button">Copy</button></div>
+    <p>Add a wallet that speaks Mobile Wallet Adapter, set to devnet. Fake Wallet works on an emulator:</p>
+    <div class="cmd"><code>npx solana-mobile@latest device install fakewallet</code><button class="copy" type="button">Copy</button></div>
+    <p>Open Guarded and tap TROLL. Buy it, tap Get test funds and sign once in the wallet: the buy goes through. Then tap JitoSOL and send it anyway. The program reads the mint on-chain and refuses, and the app gives you the transaction.</p>
+    <p class="quiet">The backend sleeps when nobody uses it. If the app says it is waking the server, give it half a minute.</p>
   </div>
 </section>
 
-<section class="wrap block" id="how">
-  <div class="head">
-    <h2>How it works</h2>
-    <p>One transaction, signed once through Mobile Wallet Adapter. If any instruction fails, nothing in it happens: the swap is undone with the check.</p>
-  </div>
-  <div class="flow" role="list">
-    <div role="listitem"><b>Ed25519 verify</b><span>The signed CoinGecko snapshot</span></div>
-    <div role="listitem"><b>guard_begin</b><span>Mint, freeze authority, Token-2022, liquidity, holders, pool age</span></div>
-    <div role="listitem" class="swap"><b>swap</b><span>Jupiter on mainnet; a labelled demo pool on devnet</span></div>
-    <div role="listitem"><b>guard_end</b><span>What actually arrived, against the price you were shown</span></div>
-  </div>
-  <div class="two">
-    <div>
-      <h3>Read on-chain, inside the transaction</h3>
-      <ul class="plain">
-        <li>Mint and freeze authority, and Token-2022 extensions that can block, tax or take tokens.</li>
-        <li>The pool's liquidity, and that the swap went through the pool that was measured.</li>
-        <li>What moved in and out of your wallet, so a bad fill is caught after the swap.</li>
-      </ul>
-    </div>
-    <div>
-      <h3>From a signed snapshot, fail closed</h3>
-      <ul class="plain">
-        <li>Top-10 holder share, pool age and price, which a program cannot fetch.</li>
-        <li><strong>A receipt, not an oracle:</strong> your rules account names the one key it trusts, the attestor is open source, the message carries a hash of the raw CoinGecko responses and expires in about a minute.</li>
-        <li>Unknown values are encoded so that the rule fails.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="wrap block">
-  <div class="two">
-    <div>
-      <h2>CoinGecko API at the core</h2>
-      <ul class="plain" style="margin-top:20px">
-        <li><strong>Token info</strong> for mint and freeze authority, top-10 share and holder count.</li>
-        <li><strong>Token pools and pool data</strong> for the SOL pool, its reserve, age, price and trades.</li>
-        <li><strong>Hourly OHLCV</strong> for the 24-hour chart in the report.</li>
-        <li><strong>WebSocket</strong> <code>OnchainSimpleTokenPrice</code> for the rug alarm.</li>
-        <li>The same figures are shown, checked before you sign and enforced on-chain. The key lives only in the backend; the APK holds none.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>Made for the phone</h2>
-      <ul class="plain" style="margin-top:20px">
-        <li><strong>Android share target:</strong> Share any address or link into Guarded and the report opens.</li>
-        <li><strong>Mobile Wallet Adapter</strong> signs every buy, exit and rules change.</li>
-        <li><strong>Local notifications</strong> for rug alarms, with a tap that opens the exit.</li>
-        <li><strong>Seeker Genesis Token and .skr names:</strong> a verified badge and 25 alarm slots instead of 10.</li>
-        <li><strong>dApp Store ready:</strong> listing, icon, banner, screenshots and policies prepared and checked.</li>
-      </ul>
-    </div>
+<section class="wrap more">
+  <h2>Four more from the same test runs</h2>
+  <p class="intro">Each record below is read from devnet when you open this page.</p>
+  <div class="slips">
+    <article class="receipt passed" data-sig="yWAhMPfbTWb1rUadUWmENTimjvipZ17y5euRNeeCZPMk63Wgz82BEj3vaVaEo8HQSeqzmpoQiY3zfxuj3k52cQZ">
+      <p class="what">TROLL, a healthy token. Every rule held, and the rules account was created in the same transaction.</p>
+      <div class="r-head"><span>GUARDED BUY</span><span class="code" data-f="verdict">PASSED</span></div>
+      <dl><dt>Result</dt><dd class="code" data-f="err">no error</dd><dt>Slot</dt><dd data-f="slot">532,718,160</dd><dt>Time</dt><dd data-f="time">13 Dec 18:51 UTC</dd></dl>
+      <div class="r-sig">yWAhMPfb…j3k52cQZ · <a href="https://explorer.solana.com/tx/yWAhMPfbTWb1rUadUWmENTimjvipZ17y5euRNeeCZPMk63Wgz82BEj3vaVaEo8HQSeqzmpoQiY3zfxuj3k52cQZ?cluster=devnet">Explorer</a></div>
+      <div class="r-live"><span class="dot"></span><span data-f="status">As recorded on 13 Dec</span></div>
+    </article>
+    <article class="receipt refused" data-sig="2ZkRt3FAqn4rc2CeY7thiAbNLtuTDJjnW7FYHQniDXmXKvGwk3bA3SWJDEF83Gh5A1PovTEc81E5KeoJXrNzcaEE">
+      <p class="what">CATE. The report was clean, but this demo pool fills 30% under the market. The program measured what arrived after the swap.</p>
+      <div class="r-head"><span>GUARDED BUY</span><span class="code" data-f="verdict">REFUSED</span></div>
+      <dl><dt>Stopped in</dt><dd>guard_end</dd><dt class="wide">Error</dt><dd class="code wide" data-f="err">6018 PriceGapTooWide</dd><dt>Slot</dt><dd data-f="slot">532,681,240</dd><dt>Time</dt><dd data-f="time">13 Dec 16:23 UTC</dd></dl>
+      <div class="r-sig">2ZkRt3FA…XrNzcaEE · <a href="https://explorer.solana.com/tx/2ZkRt3FAqn4rc2CeY7thiAbNLtuTDJjnW7FYHQniDXmXKvGwk3bA3SWJDEF83Gh5A1PovTEc81E5KeoJXrNzcaEE?cluster=devnet">Explorer</a></div>
+      <div class="r-live"><span class="dot"></span><span data-f="status">As recorded on 13 Dec</span></div>
+    </article>
+    <article class="receipt refused" data-sig="zw9y4gNAsaiFDrzwLTwNaRAWUQyM1EcLejd6ZGoG4JCwWhAo5jeqAnMN98Y2tXnwQHiKZN5G9RYR685fNtorGw5">
+      <p class="what">TROLL again, after the top-10 holder limit was lowered to 30% in the Rules tab.</p>
+      <div class="r-head"><span>GUARDED BUY</span><span class="code" data-f="verdict">REFUSED</span></div>
+      <dl><dt>Stopped in</dt><dd>guard_begin</dd><dt class="wide">Error</dt><dd class="code wide" data-f="err">6016 HolderConcentrationTooHigh</dd><dt>Slot</dt><dd data-f="slot">532,681,823</dd><dt>Time</dt><dd data-f="time">13 Dec 16:25 UTC</dd></dl>
+      <div class="r-sig">zw9y4gNA…fNtorGw5 · <a href="https://explorer.solana.com/tx/zw9y4gNAsaiFDrzwLTwNaRAWUQyM1EcLejd6ZGoG4JCwWhAo5jeqAnMN98Y2tXnwQHiKZN5G9RYR685fNtorGw5?cluster=devnet">Explorer</a></div>
+      <div class="r-live"><span class="dot"></span><span data-f="status">As recorded on 13 Dec</span></div>
+    </article>
+    <article class="receipt passed" data-sig="5dCb91Q8o7VtB5Q4yL2WTk4pM32HESxNfmrfi66ntaTWGBAU56yhE8s7uiJFM7jjdBf3SE7btm2po1r2UAAs4aQv">
+      <p class="what">The rug alarm. 60% of the pool's liquidity was pulled, the phone showed an alarm about 15 seconds later, and the exit was sold from it.</p>
+      <div class="r-head"><span>GUARDED EXIT</span><span class="code" data-f="verdict">SOLD</span></div>
+      <dl><dt>Result</dt><dd class="code" data-f="err">no error</dd><dt>Slot</dt><dd data-f="slot">532,719,716</dd><dt>Time</dt><dd data-f="time">13 Dec 18:57 UTC</dd></dl>
+      <div class="r-sig">5dCb91Q8…UAAs4aQv · <a href="https://explorer.solana.com/tx/5dCb91Q8o7VtB5Q4yL2WTk4pM32HESxNfmrfi66ntaTWGBAU56yhE8s7uiJFM7jjdBf3SE7btm2po1r2UAAs4aQv?cluster=devnet">Explorer</a></div>
+      <div class="r-live"><span class="dot"></span><span data-f="status">As recorded on 13 Dec</span></div>
+    </article>
   </div>
 </section>
 
-<section class="wrap block" id="checklist">
-  <div class="head">
-    <h2>Track requirements</h2>
-    <p>Each one with where to check it.</p>
-  </div>
-  <table class="check">
-    <tbody>
-      <tr><td><span class="ok">✓</span>Official template</td><td><code>npx solana-mobile@latest create</code>, the <code>expo-kit-wallet</code> template</td></tr>
-      <tr><td><span class="ok">✓</span>Native Android, not a wrapped web app</td><td>Expo and React Native; <a href="https://github.com/sirius-labs-dev/guarded/tree/main/app">app/</a></td></tr>
-      <tr><td><span class="ok">✓</span>Wallet flow works from the APK</td><td>Tested with Fake Wallet on a clean emulator: <a href="https://github.com/sirius-labs-dev/guarded/blob/main/docs/e2e-devnet.md">end-to-end run</a></td></tr>
-      <tr><td><span class="ok">✓</span>CoinGecko data at the core, attributed</td><td>“Data by CoinGecko API” on every screen that shows it; <a href="https://github.com/sirius-labs-dev/guarded#how-the-coingecko-api-is-used">endpoints</a></td></tr>
-      <tr><td><span class="ok">✓</span>No API key in the APK</td><td>Calls go through <a href="https://guarded-api.onrender.com/api/health">our backend</a>; the release file was scanned for keys</td></tr>
-      <tr><td><span class="ok">✓</span>Deployed</td><td>Guard program on devnet: <a class="mono" href="https://explorer.solana.com/address/A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ?cluster=devnet">A4LaXFyr…</a></td></tr>
-      <tr><td><span class="ok">✓</span>Public repo, README, APK, video</td><td><a href="https://github.com/sirius-labs-dev/guarded">GitHub</a> · <a href="https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0">release 1.1.0</a> · <a href="https://youtu.be/WSS7SAjsG5A">video</a></td></tr>
-      <tr><td><span class="ok">✓</span>Built during the hackathon</td><td>A new project; every commit is from December 2026</td></tr>
-    </tbody>
-  </table>
-  <p class="callout">What it does not do yet is written down too: devnet only, single-pool SOL routes, alarms only while the app runs. <a href="https://github.com/sirius-labs-dev/guarded#honest-limits">Honest limits</a></p>
+<section class="wrap links">
+  <h2>Everything else</h2>
+  <ul>
+    <li><a href="https://github.com/sirius-labs-dev/guarded#how-it-works">How it works</a><span>The four instructions and what each one checks</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded#how-the-coingecko-api-is-used">How the CoinGecko API is used</a><span>Five endpoints and the price stream</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded#how-solana-mobile-is-used">How Solana Mobile is used</a><span>Wallet Adapter, share target, Seeker Genesis Token</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded#honest-limits">What it cannot do yet</a><span>Devnet only, single-pool routes, alarms while the app runs</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0">Release 1.1.0</a><span>The APK and its checksum</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded/blob/main/docs/e2e-devnet.md">The end-to-end runs</a><span>Every transaction from the tests</span></li>
+    <li><a href="https://explorer.solana.com/address/A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ?cluster=devnet">The guard program on devnet</a><span class="mono">A4LaXFyr…x2TCQ</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded">Source code</a><span>MIT licence</span></li>
+  </ul>
 </section>
 </main>
 
 <footer class="wrap">
-  <p>Token and market data by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>.</p>
-  <p>Built in December 2026 for the CoinGecko API × Superteam Long Tail hackathon, Seeker Mobile Apps track. MIT licence.</p>
-  <p>Demo voiceover generated with <a href="https://elevenlabs.io">ElevenLabs</a>. Type set in Spectral, IBM Plex Sans and IBM Plex Mono.</p>
+  <p>Token and market data by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>. Built in December 2026 for the CoinGecko API × Superteam Long Tail hackathon, Seeker Mobile Apps track.</p>
+  <p>Demo voiceover generated with <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
 </footer>
 
 <script>
-document.querySelector('#video button').addEventListener('click', function () {
-  var f = document.createElement('iframe');
-  f.src = 'https://www.youtube-nocookie.com/embed/WSS7SAjsG5A?autoplay=1&cc_load_policy=1&rel=0';
-  f.title = 'Guarded demo video';
-  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-  f.allowFullscreen = true;
-  this.replaceWith(f);
-});
-document.querySelectorAll('.copy').forEach(function (b) {
-  b.addEventListener('click', function () {
-    var t = b.previousElementSibling.textContent;
-    navigator.clipboard.writeText(t).then(function () {
-      b.textContent = 'Copied';
-      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+(function () {
+  var NAMES = {6000:'MintAuthorityActive',6016:'HolderConcentrationTooHigh',6018:'PriceGapTooWide'};
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function when(t) {
+    var d = new Date(t * 1000), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  }
+  function set(el, f, v) { var n = el.querySelector('[data-f="' + f + '"]'); if (n) n.textContent = v; }
+  document.querySelectorAll('[data-sig]').forEach(function (el, i) {
+    var ctl = new AbortController(); setTimeout(function () { ctl.abort(); }, 9000);
+    setTimeout(function () {
+      fetch('https://api.devnet.solana.com', {
+        method: 'POST', headers: {'content-type': 'application/json'}, signal: ctl.signal,
+        body: JSON.stringify({jsonrpc:'2.0', id:1, method:'getTransaction', params:[el.dataset.sig, {encoding:'json', maxSupportedTransactionVersion:0, commitment:'finalized'}]})
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        var r = j && j.result; if (!r) return;
+        set(el, 'slot', r.slot.toLocaleString('en-US'));
+        if (r.blockTime) set(el, 'time', when(r.blockTime));
+        set(el, 'fee', (r.meta.fee / 1e9).toFixed(5).replace(/0+$/, '') + ' SOL');
+        var e = r.meta.err, code = e && e.InstructionError && e.InstructionError[1] && e.InstructionError[1].Custom;
+        set(el, 'err', e ? (code != null ? code + ' ' + (NAMES[code] || 'custom error') : 'failed') : 'no error');
+        set(el, 'status', 'Read from devnet just now');
+        el.classList.add('live');
+      }).catch(function () {});
+    }, i * 250);
+  });
+  document.querySelector('.video button').addEventListener('click', function () {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/WSS7SAjsG5A?autoplay=1&cc_load_policy=1&rel=0';
+    f.title = 'Guarded demo video';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    this.replaceWith(f);
+  });
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(b.previousElementSibling.textContent).then(function () {
+        b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+      });
     });
   });
-});
+})();
 </script>
 </body>
 </html>
