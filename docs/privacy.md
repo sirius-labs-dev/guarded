@@ -37,9 +37,11 @@ your browser, under that site's own policy. A transaction link carries the trans
   id. Removing the app removes them. If Android backup is on for your Google account,
   Android may include them in that backup, which Guarded neither reads nor controls.
 - **On Guarded's backend:** the watch list and recent alarms stored under your random id,
-  until you stop watching, or until the server restarts (it keeps no database). Request
-  counts per IP address are held in memory for up to a day to limit abuse, and are never
-  written to disk by Guarded. The hosting provider keeps its own short-lived access logs.
+  in a file on the server's temporary disk, until you stop watching or until the server
+  restarts or is redeployed (that disk is then emptied; there is no database). Request
+  times per IP address are held in memory only, to limit abuse: a limit counts at most the
+  last day, and the times are gone when the server restarts. Guarded never writes them to
+  disk. The hosting provider keeps its own short-lived access logs.
 - **On Solana:** your rules account and your transactions, like every on-chain record.
 
 Nothing is sold, shared for advertising or used to build a profile of you.
