@@ -11,8 +11,8 @@ template (`npx solana-mobile@latest create`, `expo-kit-wallet`), with [@solana/k
 | **Guard** | Paste, scan or share a token address; the risk report; guarded buy and guarded exit; the result, with the chain's verdict and an explorer link. |
 | **Alarms** | The tokens being watched and the rug alarms raised for them, each with a guarded exit. Ten alarm slots, 25 for a wallet with a Seeker Genesis Token. |
 | **Rules** | Your limits as they stand in your rules account on-chain; changing them is a transaction your wallet signs. |
-| **Wallet** | From the template: connect, balance, activity. The wallet's `.skr` name in place of its address, and a "Seeker Genesis Token" badge when it holds a Seeker Genesis Token (both read on mainnet, nothing signed). |
-| **Settings** | From the template: cluster and appearance. |
+| **Wallet** | Connect, balance and activity (from the template), and the network to use. The wallet's `.skr` name in place of its address, and a "Seeker Genesis Token" badge when it holds a Seeker Genesis Token (both read on mainnet, nothing signed). |
+| **Settings** | The network in use, the app's version and the guard program's devnet address. There is one dark theme, so no appearance setting. |
 
 Feature code is in `src/features/guard`; routes are in `src/app`.
 
@@ -58,9 +58,10 @@ the guard rejects still lands on-chain, reads the program's error code from the 
 ## Checks
 
 ```bash
-npm test                              # 26 tests: rules, instruction bytes, trade outcomes, alarms, Seeker
+npm test                              # 29 tests: rules, instruction bytes, trade outcomes, alarms, Seeker, design tokens
 npx tsc --noEmit
 npx eslint src tests --max-warnings 0
+npx prettier --check src tests
 ```
 
 The instruction encoders are tested byte for byte against fixtures made with the program's Anchor client
