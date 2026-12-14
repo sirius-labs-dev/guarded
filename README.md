@@ -16,7 +16,7 @@ Built for the CoinGecko API × Superteam "Long Tail" hackathon, Seeker Mobile Ap
 
 More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-devnet.md).
 
-## Status (13 December 2026)
+## Status (14 December 2026)
 
 - The guard program is **live on devnet**. It is not on mainnet.
 - The backend is **live** at `https://guarded-api.onrender.com` ([health](https://guarded-api.onrender.com/api/health)): one free Render instance that runs the API and the rug-alarm watcher together, as [render.yaml](render.yaml) describes. It holds the CoinGecko key; the app holds none.
@@ -176,11 +176,11 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 
 ## Tests
 
-| What | Command | Result on 13 Dec 2026 |
+| What | Command | Last result (13–14 Dec 2026) |
 |---|---|---|
 | Guard program, local validator | `npm run program:test` | 55 of 55 |
 | Guard program with real Jupiter swaps on copied mainnet pools | `npm run fork:test` | passes on Meteora DLMM, Orca Whirlpool, Pump.fun AMM, Raydium CPMM |
-| Backend | `cd backend && npm test` | 50 of 50 |
+| Backend | `cd backend && npm test` | 53 of 53 |
 | App logic, instruction encoding (byte for byte against the Anchor client), the Seeker checks and the colours' contrast | `cd app && npm test` | 29 of 29 |
 | dApp Store listing against the published rules | `npm run store:check` | 20 of 20, with the open items listed |
 | All four scenarios on devnet with a throwaway wallet | `npm run judge:check` | every scenario as listed above |
