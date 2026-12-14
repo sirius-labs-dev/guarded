@@ -125,7 +125,7 @@ cd backend
 npm install
 cp .env.example .env.local   # then fill in the key and an attestor key
 npm start                    # the API and the rug-alarm watcher on http://localhost:8787
-npm test                     # 47 tests, no network needed
+npm test                     # 53 tests, no network needed
 ```
 
 An attestor key is any Solana keypair, for example `solana-keygen new -o attestor-devnet.json`; point `ATTESTOR_SECRET_DEVNET_FILE` at it. Use a different key for each cluster.
@@ -170,13 +170,13 @@ Checked on the live address on 13 Dec 2026:
 
 - `/api/health` names the devnet attestor `GpERZDuP6yTRf2mccbNNaahFfARBuVEuuXoGxd8eBTAY`, the key the devnet rules accounts trust, and no mainnet attestor.
 - Report, snapshot (the signature verified off the host under that key, expiry about 150 slots ahead), quote, scenarios and alerts all answer; a bad address gets 400. The answers were searched for the CoinGecko key and for both signing keys (as base58, hex, base64 and number array), and the host's log for anything shaped like them: none.
-- The faucet reports that its key matches the registry's operator (`faucetEnabled` in `/api/scenarios`). A wallet that had already claimed was refused twice with 409, from the chain's state, and the faucet's balance did not change. A first claim paid from this host has not been made yet.
+- The faucet reports that its key matches the registry's operator (`faucetEnabled` in `/api/scenarios`). A wallet that had already claimed was refused twice with 409, from the chain's state, and the faucet's balance did not change. Later that day two fresh wallets on a clean emulator got their first claim from this host, each in a few seconds: [first](https://explorer.solana.com/tx/3991i6oRLr1W6SuQb8L7zKTdbpKMxKwyHWTBpHofRri7gg52YHsH7GjNhxGjC1rrksHgYwgZeZNMuTY7hABfMs11?cluster=devnet), [second](https://explorer.solana.com/tx/5UwXEYE7vo7FzEbgm6CwNG4ZW1BPugvodwCfrAqa3YERHTaKDMtktpisaaJHyGaHvGyCnRnkxE5ynaoyeFdAcmL1?cluster=devnet).
 - From the app on an emulator: a guarded buy that passed ([transaction](https://explorer.solana.com/tx/5QC8efLx7Ufn5h2LfjV4ZHYHhtKmDawGNz1X7EuHqHBzLdmAmv14kWittv59Zd8sxhu5FoDRPRrp135xD2dggEDo?cluster=devnet)) and one the chain rejected with `MintAuthorityActive` ([transaction](https://explorer.solana.com/tx/zozPJyxgkqup3nGWhZbPfnEPWrfQGbNf4RkXRL7TjStNfUxpMg6WjnTyLLLdvwGZGAnfTJTergG4zAbc6jpkYmH?cluster=devnet)), both with snapshots this host signed.
 
 ## Limits
 
 - Only tokens with a SOL pool that CoinGecko indexes can be attested. Tokens still on a launchpad bonding curve are reported but not guardable.
-- CoinGecko's pool price and the executed price can differ by a few percent within a minute on fast-moving tokens. The snapshot uses the freshest pool price CoinGecko serves and expires quickly; the app should compare the swap quote with the attested price before asking for a signature.
+- CoinGecko's pool price and the executed price can differ by a few percent within a minute on fast-moving tokens. The snapshot uses the freshest pool price CoinGecko serves and expires quickly. The app compares the swap quote with CoinGecko's price on the trade screen (refreshed every 15 seconds) and again, with a new snapshot, when the user taps buy, and warns before the wallet opens when the gap is past the user's limit.
 - The snapshot names the token, not the pool. The program separately binds the measured vaults to the pool the swap really used.
 - The faucet stops rather than guesses: someone who floods its address with look-alike memo transactions (more than 40 unchecked ones in a day) can keep it closed, though not empty it. It reads its history from the public devnet RPC, so it is also closed while that RPC does not answer.
 - The endpoints are public and unauthenticated. Caching keeps repeated requests from spending API credits, and each network address gets 60 requests a minute on the endpoints that use CoinGecko. Those counters are held in memory and start again when the process restarts. The caller's address comes from the header the host's proxy writes. Checked on the live host: requests that carried made-up `True-Client-IP`, `X-Real-IP` and `X-Forwarded-For` headers were still counted as one caller and refused after the limit, and a request that carries its own `CF-Connecting-IP` is refused by Cloudflare, in front of Render, before it reaches the backend.
