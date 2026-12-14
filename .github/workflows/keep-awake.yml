@@ -1,0 +1,30 @@
+# Keeps the judge-mode backend awake while the hackathon entries are judged.
+#
+# The backend runs on one free Render instance, which sleeps after 15 minutes
+# without a request. A sleeping backend makes the app wait 20 to 30 seconds on
+# its first screen, and the rug-alarm watcher does not run while it sleeps.
+# This job asks the public health endpoint every 10 minutes (GitHub may run it
+# later than scheduled) and stops by itself after the results on 22 Dec 2026.
+name: Keep the backend awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask the health endpoint
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20261222 ]; then
+            echo "Judging is over; nothing to do."
+            exit 0
+          fi
+          curl -fsS -m 100 --retry 2 --retry-delay 5 -o /dev/null \
+            -w "%{http_code} in %{time_total}s\n" \
+            https://guarded-api.onrender.com/api/health
