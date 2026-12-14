@@ -1,6 +1,6 @@
 # Guarded: privacy policy
 
-Last updated: 13 December 2026. Publisher: Sirius Labs.
+Last updated: 14 December 2026. Publisher: Sirius Labs.
 
 Guarded is an open-source Android app. It has no accounts, no ads and no analytics or
 tracking code. This page says what leaves your phone, where it goes and what is kept.
@@ -27,6 +27,9 @@ The source is public, so every statement here can be checked:
 | A request for a token's picture | The address CoinGecko gives for that picture | To show the token's logo. |
 
 Like any server, the backend and these services see the IP address a request comes from.
+
+A link you tap in the app (a transaction on Solana Explorer, or "Powered by CoinGecko API") opens in
+your browser, under that site's own policy. A transaction link carries the transaction's id.
 
 ## What is kept
 
