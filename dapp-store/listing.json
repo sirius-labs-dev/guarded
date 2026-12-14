@@ -8,7 +8,7 @@
   "app": {
     "name": "Guarded",
     "android_package": "io.github.siriuslabsdev.guarded",
-    "website": "https://github.com/sirius-labs-dev/guarded",
+    "website": "https://guarded-seeker.vercel.app",
     "support_email": null,
     "contact_email": null,
     "terms_of_use_url": "https://github.com/sirius-labs-dev/guarded/blob/main/docs/terms.md",
@@ -22,7 +22,7 @@
       "After you buy, the rug alarm watches the pool. When liquidity or price falls sharply you get a notification, with a guarded exit one tap away.",
       "• Connects and signs through Mobile Wallet Adapter; your keys stay in your wallet.\n• Your rules live in your own on-chain account. Only your wallet can change them.\n• No account, no ads, no tracking. The rug alarm knows your installation by a random id, not by your wallet.\n• Seeker Genesis Token holders get more alarm slots, and a .skr name is shown in place of the address.\n• Open source: the app, the guard program and the backend.",
       "This release runs guarded buys on Solana devnet with free test funds, against demo pools that mirror real tokens, so you can watch the chain stop an unsafe buy without risking anything. Mainnet tokens can be checked (risk report and a live Jupiter quote); buying them is not enabled yet.",
-      "Token data by CoinGecko. Guarded is not financial advice."
+      "Powered by CoinGecko API. Guarded is not financial advice."
     ]
   },
   "release": {
