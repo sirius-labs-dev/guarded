@@ -163,3 +163,13 @@ cd app && npx expo start --dev-client
 ```
 
 Open the app, pick a prepared token, buy, sign in the wallet. The app uses the public backend; to run your own, see "Run it" in the [README](../README.md). To stage a rug for a token the wallet holds (operator key needed): `npm run judge:rug -- --scenario healthy --percent 60`, then `npm run judge:rug -- --scenario healthy --restore`.
+
+## 10. The release APK 1.2.0 on a clean emulator
+
+1.2.0 (version code 3) changes what a review against the official Solana Mobile and CoinGecko agent skills found: the wallet badge reads "Seeker Genesis Token" (the token is read on the phone without a signed sign-in), the attribution reads "Powered by CoinGecko API", the Mobile Wallet Adapter identity is `https://guarded-seeker.vercel.app` with an icon (the site serves `/.well-known/assetlinks.json` for the release certificate), R8 keep rules for Mobile Wallet Adapter, and the template's developer tools are closed in the release build. It was built for `arm64-v8a` and `x86_64`, signed with the same key and installed over 1.1.0 on the clean emulator:
+
+- The TROLL report opened from the start screen; a guarded buy passed (295.12 mirror TROLL for 0.1 dSOL).
+- With the app stopped, the JitoSOL address was shared in; the report opened directly, and the buy sent anyway was refused on-chain with `MintAuthorityActive (6000)`.
+- `guarded://tools` lands on the start screen; Settings shows "Guarded v1.2.0"; no error in the system log.
+
+The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) (SHA-256 `7d286d79ed3ff0c2f3ffefee5cbd939ea9f879d9c7fb676872df41c06c8a68f3`).
