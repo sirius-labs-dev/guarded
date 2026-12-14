@@ -1,4 +1,4 @@
-# End to end on devnet, with Fake Wallet (13 December 2026)
+# End to end on devnet, with Fake Wallet (13–14 December 2026)
 
 The app was run on a clean Android 16 emulator (Pixel 7 profile, no Play Store) with **Fake Wallet** from the Solana Mobile catalog as the Mobile Wallet Adapter wallet, against the backend running locally and the guard program on **devnet**. Every transaction below was built by the app, signed in Fake Wallet and sent by the app. The links open them in Solana Explorer.
 
@@ -146,11 +146,22 @@ The redesigned app was then built as a release (version 1.1.0, version code 2, `
 
 That signed file is the one in the [1.1.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.1.0) (SHA-256 `2209bbfac2c3bdd800bd1d17f1a8d7ef7b0e6c6ad632c859170f3dda4c12a0e5`).
 
+## 10. The release APK 1.2.0 on a clean emulator
+
+1.2.0 (version code 3) changes what a review against the official Solana Mobile and CoinGecko agent skills found: the wallet badge reads "Seeker Genesis Token" (the token is read on the phone without a signed sign-in), the attribution reads "Powered by CoinGecko API", the Mobile Wallet Adapter identity is `https://guarded-seeker.vercel.app` with an icon (the site serves `/.well-known/assetlinks.json` for the release certificate), R8 keep rules for Mobile Wallet Adapter, and the template's developer tools are closed in the release build. It was built for `arm64-v8a` and `x86_64`, signed with the same key and installed over 1.1.0 on the clean emulator:
+
+- The TROLL report opened from the start screen; a guarded buy passed (295.12 mirror TROLL for 0.1 dSOL). [`3iLnuaYX…hA4CUEYY`](https://explorer.solana.com/tx/3iLnuaYX7x1uLRLptTuEXU1AjeNjdbaW29ju6XM2U9maZSBd3ALtZuEAfmQp9Xu7Be6uyzdEwmm5njEThA4CUEYY?cluster=devnet)
+- With the app stopped, the JitoSOL address was shared in; the report opened directly, and the buy sent anyway was refused on-chain with `MintAuthorityActive (6000)`; the wallet's dSOL did not change. [`KUCXrhmw…Fh5X2mrx`](https://explorer.solana.com/tx/KUCXrhmwrchGMjZFwSbfmos7eGh3W3cGikUGNzy7u6NRW6D3ZL3gy776Lkt6wGnHkszJJRkT2eXbHNpFh5X2mrx?cluster=devnet)
+- `guarded://tools` lands on the start screen; Settings shows "Guarded v1.2.0"; no error in the system log.
+
+The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) (SHA-256 `7d286d79ed3ff0c2f3ffefee5cbd939ea9f879d9c7fb676872df41c06c8a68f3`).
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
-- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7 and 9 used release APKs.
+- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7, 9 and 10 used release APKs.
 - Section 9 ran the redesigned interface as a release build, on an arm64 emulator.
+- Section 10 did not repeat the rug alarm and the guarded exit. Fake Wallet reused the authorisation it already had, so its check of the new app identity (`https://guarded-seeker.vercel.app`) was not seen on screen; Google's Digital Asset Links API does list the site's statement for the release certificate.
 - The short vibration that goes with a verdict cannot be felt on an emulator.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
 - For sections 1 to 5 the backend ran on the same computer as the emulator. Section 6 repeats the core of it against the public backend.
@@ -163,13 +174,3 @@ cd app && npx expo start --dev-client
 ```
 
 Open the app, pick a prepared token, buy, sign in the wallet. The app uses the public backend; to run your own, see "Run it" in the [README](../README.md). To stage a rug for a token the wallet holds (operator key needed): `npm run judge:rug -- --scenario healthy --percent 60`, then `npm run judge:rug -- --scenario healthy --restore`.
-
-## 10. The release APK 1.2.0 on a clean emulator
-
-1.2.0 (version code 3) changes what a review against the official Solana Mobile and CoinGecko agent skills found: the wallet badge reads "Seeker Genesis Token" (the token is read on the phone without a signed sign-in), the attribution reads "Powered by CoinGecko API", the Mobile Wallet Adapter identity is `https://guarded-seeker.vercel.app` with an icon (the site serves `/.well-known/assetlinks.json` for the release certificate), R8 keep rules for Mobile Wallet Adapter, and the template's developer tools are closed in the release build. It was built for `arm64-v8a` and `x86_64`, signed with the same key and installed over 1.1.0 on the clean emulator:
-
-- The TROLL report opened from the start screen; a guarded buy passed (295.12 mirror TROLL for 0.1 dSOL).
-- With the app stopped, the JitoSOL address was shared in; the report opened directly, and the buy sent anyway was refused on-chain with `MintAuthorityActive (6000)`.
-- `guarded://tools` lands on the start screen; Settings shows "Guarded v1.2.0"; no error in the system log.
-
-The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) (SHA-256 `7d286d79ed3ff0c2f3ffefee5cbd939ea9f879d9c7fb676872df41c06c8a68f3`).
