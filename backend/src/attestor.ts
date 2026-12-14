@@ -51,7 +51,8 @@ export async function attest(request: AttestRequest) {
 
   const h1 = pool.transactions?.h1;
   const trades = h1 ? Number(h1.buys) + Number(h1.sells) : 0;
-  const sellSharePct = trades > 0 ? Math.round((Number(h1.sells) / trades) * 100) : 0;
+  // Same rule as the report's check: fewer than 10 trades in the hour is too few to judge.
+  const sellSharePct = trades >= 10 ? Math.round((Number(h1.sells) / trades) * 100) : 0;
   const gtScore = Math.min(100, Math.max(0, Math.round(Number(token.gt_score) || 0)));
 
   // The hash covers the two raw response bodies, joined by a line break.

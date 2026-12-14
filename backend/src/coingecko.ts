@@ -27,6 +27,11 @@ export async function coingecko(path: string, ttlMs = 15_000): Promise<CoinGecko
     if (e instanceof HttpError) throw e;
     throw new HttpError(504, 'CoinGecko did not answer in time');
   }
+  if (!response.ok && response.status !== 404) {
+    // Status and path only: the path carries no key (the key is a header), and the query is
+    // dropped so the log holds no addresses. Lets the host's log tell a 429 from a key problem.
+    console.log(`coingecko: ${response.status} on ${path.split('?')[0].replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '/<addr>')}`);
+  }
   if (response.status === 404) throw new HttpError(404, 'CoinGecko has no data for this address');
   if (response.status === 429) throw new HttpError(503, 'CoinGecko rate limit reached, try again in a moment');
   if (!response.ok) throw new HttpError(502, `CoinGecko answered ${response.status}`);

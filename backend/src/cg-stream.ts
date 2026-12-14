@@ -9,9 +9,19 @@ import { config, coingeckoKey } from './config.js';
 
 export type TokenPrice = { mint: string; priceUsd: number; reserveUsd: number; pool: string; at: number };
 
+/**
+ * One G1 message as a price, or null when a field the alarm needs is missing. The docs say
+ * any G1 field may be null; Number(null) is 0, which would read as a 100% liquidity drop.
+ */
+export function parseG1(m: any): TokenPrice | null {
+  const finite = (v: unknown) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+  if (typeof m?.ta !== 'string' || !finite(m.p) || !finite(m.r) || !finite(m.t)) return null;
+  return { mint: m.ta, priceUsd: Number(m.p), reserveUsd: Number(m.r), pool: m.pa, at: Number(m.t) * 1000 };
+}
+
 const CHANNEL = JSON.stringify({ channel: 'OnchainSimpleTokenPrice' });
 const MAX_TOKENS = 100;
-const SILENCE_MS = 35_000; // the server pings every 10 s
+const SILENCE_MS = 35_000; // the server sends {"type":"ping"} every 10 s; it needs no answer (checked 14 Dec: open 45 s without one)
 
 export class CoinGeckoStream {
   private ws?: WebSocket;
@@ -90,7 +100,12 @@ export class CoinGeckoStream {
       this.sync();
     } else if (m.c === 'G1' && m.n === 'solana') {
       this.messages++;
-      this.onPrice({ mint: m.ta, priceUsd: Number(m.p), reserveUsd: Number(m.r), pool: m.pa, at: Number(m.t) * 1000 });
+      const price = parseG1(m);
+      if (price) this.onPrice(price);
+    } else if (m.type !== 'ping' && m.type !== 'welcome' && (m.error !== undefined || (m.code !== undefined && m.code !== 2000 && m.code !== 3000))) {
+      // A refused subscription, a plan limit or another server notice. The key travels only
+      // in the connection URL, never in a message, so the message is safe to log.
+      this.log(`stream: server said ${text.slice(0, 300)}`);
     }
   }
 

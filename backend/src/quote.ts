@@ -5,7 +5,7 @@
 // mainnet quote for the real token, or CoinGecko's pool price when Jupiter cannot quote.
 
 import { priceFraction } from './attestation.js';
-import { config, HttpError, WSOL } from './config.js';
+import { ATTRIBUTION, config, HttpError, WSOL } from './config.js';
 import { loadToken, poolPrice } from './token.js';
 
 export type Side = 'buy' | 'sell';
@@ -30,6 +30,8 @@ export type Quote = {
   priceImpactPct: number | null;
   /** Judge-mode scenarios only: how much worse than the live quote this demo pool fills. */
   skewBps: number;
+  /** Present when the price came from CoinGecko, as the attribution guide asks. */
+  attribution?: string;
 };
 
 const MAX_AMOUNT = 10n ** 18n;
@@ -98,5 +100,6 @@ export async function quote(mint: string, side: Side, amount: bigint, skewBps = 
     route: live?.route ?? [],
     priceImpactPct: live?.impact ?? null,
     skewBps,
+    ...(live ? {} : { attribution: ATTRIBUTION }),
   };
 }
