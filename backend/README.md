@@ -62,8 +62,8 @@ The demo pools' quote token is **dSOL**, a mintable stand-in for SOL with no val
 What keeps the faucet from being emptied, strongest first:
 
 - **Once per wallet, read from the chain:** a wallet that already holds a dSOL account has claimed.
-- **A daily total, read from the chain:** every first claim carries a memo, and before paying another the faucet counts its own first claims of the last 24 hours (6 by default, `FAUCET_DAILY_FIRST_CLAIMS`). Only transactions the faucet itself paid for count, so a memo written by someone else adds nothing. If that history cannot be read or checked, nothing is paid. Neither of these two needs a database, and neither starts again when the process restarts.
-- **Per caller and per wallet, in memory:** 3 claims a day from one network address (`FAUCET_CLAIMS_PER_IP_PER_DAY`), 10 requests a minute, and a minute between two claims of one wallet. These start again when the process restarts.
+- **A daily total, read from the chain:** every first claim carries a memo, and before paying another the faucet counts its own first claims of the last 24 hours (20 by default, `FAUCET_DAILY_FIRST_CLAIMS`). Only transactions the faucet itself paid for count, so a memo written by someone else adds nothing. If that history cannot be read or checked, nothing is paid. Neither of these two needs a database, and neither starts again when the process restarts.
+- **Per caller and per wallet, in memory:** 6 claims a day from one network address (`FAUCET_CLAIMS_PER_IP_PER_DAY`), 10 requests a minute, and a minute between two claims of one wallet. These start again when the process restarts.
 
 `npm run judge:check` (repository root, backend running) plays a judge with a throwaway wallet: faucet, rules account, all four scenarios and a guarded exit, on devnet. Result on 13 Dec 2026: every scenario behaved as listed above.
 

@@ -258,17 +258,17 @@ test('the faucet counts its own first claims of the last 24 hours from its histo
 });
 
 test('the faucet stops at its daily total, which is read from the chain', async () => {
-  // Six first claims in the last day, made by some earlier run of the backend.
-  const sent = stubFaucetRpc([...Array.from({ length: 6 }, (_, i) => firstClaim(600 * (i + 1))), firstClaim(100_000)]);
+  // Twenty first claims in the last day (the default total), made by some earlier run of the backend.
+  const sent = stubFaucetRpc([...Array.from({ length: 20 }, (_, i) => firstClaim(600 * (i + 1))), firstClaim(100_000)]);
   const refused = await claimFrom('198.51.100.1', await newWallet());
   assert.equal(refused.status, 429);
   assert.match((await refused.json()).error, /today/);
   assert.equal(sent.length, 0);
   // The limit is a setting.
-  process.env.FAUCET_DAILY_FIRST_CLAIMS = '7';
+  process.env.FAUCET_DAILY_FIRST_CLAIMS = '21';
   assert.equal((await claimFrom('198.51.100.2', await newWallet())).status, 200);
   assert.equal(sent.length, 1);
-  // That claim is not in the stubbed history, but this process remembers it: 7 of 7 now.
+  // That claim is not in the stubbed history, but this process remembers it: 21 of 21 now.
   assert.equal((await claimFrom('198.51.100.3', await newWallet())).status, 429);
   assert.equal(sent.length, 1);
 });
@@ -293,13 +293,13 @@ test('the faucet pays nothing when it cannot read its history', async () => {
   assert.equal(sent.length, 0);
 });
 
-test('one network address gets three faucet claims a day', async () => {
+test('one network address gets six faucet claims a day', async () => {
   const sent = stubFaucetRpc();
-  for (let i = 0; i < 3; i++) assert.equal((await claimFrom('198.51.100.9', await newWallet())).status, 200);
-  const fourth = await claimFrom('198.51.100.9', await newWallet());
-  assert.equal(fourth.status, 429);
-  assert.match((await fourth.json()).error, /network/);
-  assert.equal(sent.length, 3);
+  for (let i = 0; i < 6; i++) assert.equal((await claimFrom('198.51.100.9', await newWallet())).status, 200);
+  const seventh = await claimFrom('198.51.100.9', await newWallet());
+  assert.equal(seventh.status, 429);
+  assert.match((await seventh.json()).error, /network/);
+  assert.equal(sent.length, 6);
   // Another address is not affected.
   assert.equal((await claimFrom('198.51.100.10', await newWallet())).status, 200);
 });

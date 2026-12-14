@@ -36,9 +36,9 @@ const setting = (name: string, fallback: number) => {
 
 export const LIMITS = {
   /** First claims (the ones that send SOL and pay for a token account) the whole faucet gives per day. */
-  firstClaimsPerDay: () => setting('FAUCET_DAILY_FIRST_CLAIMS', 6),
+  firstClaimsPerDay: () => setting('FAUCET_DAILY_FIRST_CLAIMS', 20),
   /** Claims of any kind one caller (network address) may make per day. */
-  claimsPerCallerPerDay: () => setting('FAUCET_CLAIMS_PER_IP_PER_DAY', 3),
+  claimsPerCallerPerDay: () => setting('FAUCET_CLAIMS_PER_IP_PER_DAY', 6),
   /** Seconds a wallet must wait between two claims. */
   walletCooldownSec: 60,
 };
