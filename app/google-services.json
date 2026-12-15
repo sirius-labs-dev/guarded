@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "639455476005",
+    "project_id": "guarded-d296c",
+    "storage_bucket": "guarded-d296c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639455476005:android:f0de7fe47776fd2da882cc",
+        "android_client_info": {
+          "package_name": "io.github.siriuslabsdev.guarded"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBi_GLFceX_HguIpG-Ll700_rfRSWK-0ZU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,9 @@
+{
+  "cli": {
+    "appVersionSource": "local",
+    "version": ">= 16.0.0"
+  },
+  "build": {
+    "production": {}
+  }
+}
