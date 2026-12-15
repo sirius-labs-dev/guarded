@@ -20,8 +20,8 @@ More screens, with the transactions behind them: [docs/e2e-devnet.md](docs/e2e-d
 
 - The guard program is **live on devnet**. It is not on mainnet.
 - The backend is **live** at `https://guarded-api.onrender.com` ([health](https://guarded-api.onrender.com/api/health)): one free Render instance that runs the API and the rug-alarm watcher together, as [render.yaml](render.yaml) describes. It holds the CoinGecko key; the app holds none.
-- The app runs on an Android emulator with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet, first against a backend on the developer's machine and then against the public backend: the redesigned debug build ran all of them, and the release APKs 1.0.0, 1.1.0 and the published 1.2.0 ran the faucet, a buy, a rejection, the rug alarm and the exit on a clean emulator. See [docs/e2e-devnet.md](docs/e2e-devnet.md).
-- The **release APK is published**: [Guarded 1.2.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) ([download](https://github.com/sirius-labs-dev/guarded/releases/download/v1.2.0/guarded-1.2.0.apk), 93 MB, for arm64 phones and x86_64 emulators). It is the redrawn interface the screenshots here show, plus the fixes from a review against the official Solana Mobile and CoinGecko agent skills (section 10 of [docs/e2e-devnet.md](docs/e2e-devnet.md)). The 1.1.0 file was run on a clean emulator with nothing but Fake Wallet installed, against the public backend: test funds from the faucet, a guarded buy, an on-chain rejection, the rug alarm and a guarded exit. See section 9 of [docs/e2e-devnet.md](docs/e2e-devnet.md); sections 7 and 8 cover the earlier 1.0.0 and the debug build of the redesign.
+- The app runs on an Android emulator with Mobile Wallet Adapter and Fake Wallet. Guarded buys, on-chain rejections, guarded exits, the rug alarm and rule changes were all run end to end on devnet, first against a backend on the developer's machine and then against the public backend: the redesigned debug build ran all of them, and the release APKs 1.0.0, 1.1.0, 1.2.0 and 1.3.0 ran the faucet, a buy, a rejection, the rug alarm and the exit on a clean emulator; 1.3.0 also received the alarm as a push notification while it was closed. See [docs/e2e-devnet.md](docs/e2e-devnet.md).
+- The **release APK is published**: [Guarded 1.3.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.3.0) ([download](https://github.com/sirius-labs-dev/guarded/releases/download/v1.3.0/guarded-1.3.0.apk), 93 MB, for arm64 phones and x86_64 emulators). It is the redrawn interface the screenshots here show, with rug alarms as push notifications that reach a closed app (section 11 of [docs/e2e-devnet.md](docs/e2e-devnet.md)) and the fixes from a review against the official Solana Mobile and CoinGecko agent skills (section 10). The 1.1.0 file was run on a clean emulator with nothing but Fake Wallet installed, against the public backend: test funds from the faucet, a guarded buy, an on-chain rejection, the rug alarm and a guarded exit. See section 9 of [docs/e2e-devnet.md](docs/e2e-devnet.md); sections 7 and 8 cover the earlier 1.0.0 and the debug build of the redesign.
 
 ## Judge mode: devnet mirror token
 
@@ -82,7 +82,7 @@ The same figures are used three times: shown in the report, compared with your r
 - Scaffolded from the official Solana Mobile template (`npx solana-mobile@latest create`, the `expo-kit-wallet` template): Expo, React Native, Solana Kit. A native Android app, not a wrapped website.
 - **Mobile Wallet Adapter** connects the wallet and signs every transaction the app sends: the guarded buy, the guarded exit, and creating or changing the rules account. Tested with Fake Wallet on a clean emulator.
 - **Android share target:** in any app or browser, tap Share and choose Guarded; the report for the address or link opens straight away. Pasting an address works too, and there is a QR scanner.
-- **Local notifications** for rug alarms, with a tap that opens the guarded exit.
+- **Push notifications** for rug alarms, through Expo's push service and Firebase Cloud Messaging, so an alarm reaches the phone while Guarded is closed; a tap opens the guarded exit. While the app is open it raises the alarm itself.
 - **Seeker Genesis Token and `.skr` name:** a wallet that holds a Genesis Token gets a "Seeker Genesis Token" badge and more rug-alarm slots, and its `.skr` name is shown in place of its address. Nothing is locked without one. See [Seeker Genesis Token and `.skr` names](#seeker-genesis-token-and-skr-names).
 - **dApp Store:** the listing, its images and the policy pages are prepared and checked; nothing is published. See [dApp Store readiness](#dapp-store-readiness).
 
@@ -110,7 +110,7 @@ How it was checked, since an emulator's wallet has neither a Genesis Token nor a
 What this check is and is not:
 
 - It reads the address the wallet app returned when it connected. The app does not ask the wallet to sign anything to prove ownership, so the extra slots are a courtesy decided on the phone, not a gate. Solana Mobile's docs recommend Sign in with Solana plus a server-side check before giving anything of value, and a real reward would need that.
-- The rug alarm still knows an installation by a random id only. The wallet address is not sent to Guarded's backend for this.
+- The rug alarm still knows an installation by a random id and, for push notifications, the device's Expo push token. The wallet address is not sent to Guarded's backend for this.
 - Only the primary `.skr` name is shown: the one the owner chose. A name that was merely sent to a wallet is not.
 
 ## dApp Store readiness
@@ -129,13 +129,13 @@ What this check is and is not:
 
 The Android package name is `io.github.siriuslabsdev.guarded`, in the app and in the listing; it cannot be changed once the app exists in the portal. The release signing key exists and is kept outside this repository.
 
-Still open on 13 Dec 2026, as the check reports them: the support and contact email addresses and the publisher type. The signed release APK exists ([1.2.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0)); `npm run store:check -- --apk <file>` checks it against the listing, the signing certificate included.
+Still open on 13 Dec 2026, as the check reports them: the support and contact email addresses and the publisher type. The signed release APK exists ([1.3.0](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.3.0)); `npm run store:check -- --apk <file>` checks it against the listing, the signing certificate included.
 
 After that, **the one step left is the submission itself**: a publisher profile with an identity check at publish.solanamobile.com, a wallet with real SOL on mainnet to mint the app's NFT, and the upload of the signed APK. That costs real SOL and has not been done. The official publishing CLI (`@solana-mobile/dapp-store-cli` 1.0.1) has no configuration file and no dry run: it only publishes a new version of an app that already exists in the portal, so there was nothing of it to run. Details: [`dapp-store/README.md`](dapp-store/README.md).
 
 ## Run it
 
-**The quick way: install the release APK.** Download [`guarded-1.2.0.apk`](https://github.com/sirius-labs-dev/guarded/releases/download/v1.2.0/guarded-1.2.0.apk) from the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) and install it: on a phone, allow installs from unknown sources and open the file; on an emulator, `adb install guarded-1.2.0.apk`. It contains `arm64-v8a` and `x86_64`. Add a wallet (step 2 below) and go on from "Then". If the backend is asleep, the first screen says "Waking the server" for about 20 to 30 seconds.
+**The quick way: install the release APK.** Download [`guarded-1.3.0.apk`](https://github.com/sirius-labs-dev/guarded/releases/download/v1.3.0/guarded-1.3.0.apk) from the [1.3.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.3.0) and install it: on a phone, allow installs from unknown sources and open the file; on an emulator, `adb install guarded-1.3.0.apk`. It contains `arm64-v8a` and `x86_64`. Add a wallet (step 2 below) and go on from "Then". If the backend is asleep, the first screen says "Waking the server" for about 20 to 30 seconds.
 
 **From source.** Needs Node 22 or newer and an Android emulator or phone. The app talks to the public backend, so no CoinGecko key is needed to try it.
 
@@ -191,7 +191,7 @@ The mirror tokens, demo pools, dSOL mint and the devnet attestor key are listed 
 - Devnet only. A mainnet buy needs the guard program deployed there and Jupiter's swap in place of the demo leg; the program has been run against real Jupiter swap instructions on copied mainnet pools (`npm run fork:test`), but the app does not sign on mainnet.
 - Single-pool, SOL-quoted routes only. A token whose only market is a bonding curve cannot be bought through the guard.
 - CoinGecko's pool price and a real fill can differ by a few percent within a minute on a fast-moving token, so a tight price limit will sometimes reject an honest buy. The app shows the gap before you sign.
-- Rug alarms arrive while the app is running: it asks the backend every 10 seconds and raises the notification itself. There is no push service, so a closed app gets no alarm.
+- Rug alarms arrive as push notifications, also when the app is closed. A device without Google Play services gets no push token; there the app raises alarms itself only while it runs. The backend keeps push tokens on its temporary disk: after the host restarts it, a closed app gets pushes again once it has been opened. A force-stopped app gets no pushes until it is opened (Android's rule).
 - The backend runs on one free host instance that sleeps after 15 minutes without a request. The first request after that took 23 seconds when it was measured on 13 Dec 2026, and the host says it can take about a minute (the app waits up to 75 seconds and says so). The rug-alarm watcher only runs while that instance is awake, so a fall that happens while it sleeps is not noticed. Until the results on 22 Dec 2026 an external uptime monitor asks the health endpoint every 5 minutes to keep it awake, with a scheduled GitHub Actions job ([`keep-awake.yml`](.github/workflows/keep-awake.yml)) as a backup; GitHub runs scheduled jobs late or skips them, so that job alone is not enough. A cold start can still happen if the host restarts the instance.
 - In judge mode the rug that sets off an alarm is staged: the demo operator pulls liquidity out of a demo pool (`npm run judge:rug`).
 - A real QR code has not been scanned on the emulator; the scanner screen and its permission flow were checked.

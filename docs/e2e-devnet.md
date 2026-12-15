@@ -165,16 +165,39 @@ On 15 December 2026 (UTC) the full flow was run once more with the published 1.2
 
 The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) (SHA-256 `7d286d79ed3ff0c2f3ffefee5cbd939ea9f879d9c7fb676872df41c06c8a68f3`).
 
+## 11. The release APK 1.3.0 on a clean emulator: alarms as push notifications
+
+1.3.0 (version code 4) sends rug alarms as push notifications, so they reach a closed app. The app asks Expo for a push token once notifications are allowed and sends it with its watch list; the backend pushes each alarm through Expo's push service, which delivers it with Firebase Cloud Messaging on the app's `rug-alarms` channel. While the app is open it still raises the alarm itself and hides the push copy; a tap on an alarm that opened the closed app goes to the guarded exit. The Firebase service-account key that Expo uses to send pushes is stored at Expo only: it is in neither the repository nor the APK (the APK was searched for it). The file was built for `arm64-v8a` and `x86_64`, signed with the same key and installed over 1.2.0 on the clean emulator, which has Google Play services. The public backend only.
+
+First run, on 15 December 2026 (UTC), with Fake Wallet's and the app's data cleared (new wallet `5owMNiccoaY6wGxP8npmFEcy3EfiFQEb1zNbDJFEdWg3`):
+
+- **Test funds:** a first faucet claim, 0.015 devnet SOL and 10 dSOL. [`3zK5ZaUe…E68mo7mh`](https://explorer.solana.com/tx/3zK5ZaUexkcSWkdTKaKWG97boBVip93oHX61dz2JsoskWozMsFe6NqpnRFcXHgt4iBzRSvrP8xTCHaSqE68mo7mh?cluster=devnet)
+- **A guarded buy that passes:** TROLL, 0.1 dSOL for 292.68 mirror TROLL. [`2f788o2b…tdYEdJnf`](https://explorer.solana.com/tx/2f788o2bpcbiMYepRWfJ3HJL7YhxKccNNynP9WDRZKDyLgHiFAbPwEqxkxxdiHA2ScMFvBFpXQm3L4Y4tdYEdJnf?cluster=devnet)
+- **A buy the chain rejects:** with the app stopped, JitoSOL was shared in and the buy sent anyway was refused with `MintAuthorityActive (6000)`. [`2CyNYVF3…kw1Uqckf`](https://explorer.solana.com/tx/2CyNYVF3jMCQdvxsKuSHZFJA328o829PEdAdXsZe99ZZa3H8TDPxd7FJGPMoorTqkXeKKCnneVmfFLkikw1Uqckf?cluster=devnet)
+- The Alarms tab said "Alarms arrive as push notifications, also when Guarded is closed": the push token had reached the backend.
+- **Push to a closed app:** the app was sent to the background and its process ended (`am kill`; no process left). The operator pulled 60% of the demo pool ([`GxuT5kYK…JDpywS41`](https://explorer.solana.com/tx/GxuT5kYKMMaoqJfKfbT2NRWc2jiwGZN6VqBnH8abVptBvvmQRtjrmBJp1ad9RDv15Ko7TQkxUMr2H7zJDpywS41?cluster=devnet)); 7 seconds later Android showed the alarm, posted by Firebase Cloud Messaging on the `rug-alarms` channel. A tap opened Guarded on the guarded exit of TROLL, which sold the 292.68 TROLL for 0.0999 dSOL. [`3TnxzWHU…aTvGmQNL`](https://explorer.solana.com/tx/3TnxzWHU8DC8zNsDp98NRvQ9FgUy1XNR54d8YQEXryKiS7MSxBixLMCj5bMgYmMpopu3B3Dg4VRiCYtdaTvGmQNL?cluster=devnet) Pool restored: [`X5YmfEM1…2s1t3Fef`](https://explorer.solana.com/tx/X5YmfEM159FFEdaWjTkr6cMpA76prCRYtmcyVFKWGwRWbtM4XiAk8yr5f86w7kG166cnsrobEU7Sv8w2s1t3Fef?cluster=devnet).
+- Found in this run: once the tap had opened the app, the app raised the same alarm a second time as its own notification. Fixed in the final file: the app skips an alarm whose push is still shown or was just tapped.
+
+Second run, with the final file (the fix included), installed over the first with the same wallet:
+
+- **A guarded buy that passes:** TROLL, 0.1 dSOL for 291.33 mirror TROLL. [`5fjq5kGy…mrQfqe6r`](https://explorer.solana.com/tx/5fjq5kGyJs9K7mN3FmfUcXjFnMyy9Pxj4GQix7YBiqF6GxGpGRwSvDiMCXuWircjxpcNk8jqs7xECZLQmrQfqe6r?cluster=devnet)
+- **A buy the chain rejects:** JitoSOL shared into the stopped app, refused with `MintAuthorityActive (6000)`. [`2WjzdGKi…2p2yD5FG`](https://explorer.solana.com/tx/2WjzdGKiAfCsD3e6NXsCWjrrzXjERc45vm5gkvXNEhPgVbkYrvgndNEzMsC2nhTHfAxruysbSZQupuQg2p2yD5FG?cluster=devnet)
+- **Push to a closed app:** app process ended as before; rug [`33m45Lwz…N9qs9aj6`](https://explorer.solana.com/tx/33m45LwzaewUZT2fTeUrvbeTLnrWC4NX2BbKJffD53DcfhxrxjzRxXcoFxAQMK1coBdaRGJiF4Tv87doN9qs9aj6?cluster=devnet); the push arrived 4 seconds later. A tap opened the guarded exit, and 25 seconds later no second copy of the alarm was in the notification list. The exit sold the 291.33 TROLL for 0.09964 dSOL. [`594teYuP…WZCdoEBV`](https://explorer.solana.com/tx/594teYuPs4KNeXH2z3TECqbGVPCDdpxAk8xuF3n3iBC1Rg4qwVXk5sa8ootQwYMsDUGPdLngmtXm39SBWZCdoEBV?cluster=devnet) Pool restored: [`FYc9c7Ka…fhrj4r2s`](https://explorer.solana.com/tx/FYc9c7KaiukqqcvU4jo6BojDGpUr5MYvs4GR4hzVZHC5oaSHMj7NzD6ss77CfFoy4ico9K7Z1Ej2A6jfhrj4r2s?cluster=devnet).
+- Settings shows "Guarded v1.3.0"; no error in the system log.
+
+The signed file is the one in the [1.3.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.3.0) (SHA-256 `9778c5460ec901c79b140eba6d5690eb230dd8e61564d97f80ed6e79fe37fc23`).
+
 ## What was not covered
 
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
-- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7, 9 and 10 used release APKs.
+- Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7, 9, 10 and 11 used release APKs.
 - Section 9 ran the redesigned interface as a release build, on an arm64 emulator.
 - The first 1.2.0 run in section 10 did not repeat the rug alarm and the guarded exit, and Fake Wallet reused the authorisation it already had there. The second 1.2.0 run, on 15 December, covered both, with a new wallet account.
 - The identity check was looked at on 14 December 2026, with 1.2.0 on the clean emulator: disconnect in the Wallet tab, then connect again. Fake Wallet showed the icon, the name and the https address, but "Verification failed". Its verifier (`solana-mobile/digital-asset-links-android`) accepts `assetlinks.json` only when the type is exactly `application/json`, and Vercel serves static `.json` files as `application/json; charset=utf-8`. The site now sends the file from a small function with the exact type (`site/api/assetlinks.js`, routed by `site/vercel.json`); after that change Fake Wallet showed "Verification successful" and the connect went through. Nothing in the app changed.
 - The short vibration that goes with a verdict cannot be felt on an emulator.
+- Push notifications were tested on an emulator with Google Play services. A device without them gets no push token; the app then raises alarms itself only while it runs. A force-stopped app (Settings, Force stop) gets no pushes until it is opened again: that is Android's rule.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
-- For sections 1 to 5 the backend ran on the same computer as the emulator. From section 6 on, every run used the public backend only: section 6 repeats the core of it, and sections 7 to 10 cover the rest, including the faucet, rule changes, the rug alarm and the guarded exit.
+- For sections 1 to 5 the backend ran on the same computer as the emulator. From section 6 on, every run used the public backend only: section 6 repeats the core of it, and sections 7 to 11 cover the rest, including the faucet, rule changes, the rug alarm and the guarded exit.
 - One attempt failed before sending: the emulator lost DNS for a moment right after returning from the wallet. Nothing had been sent. Sending and confirming now retry, because once the wallet has signed, sending the same bytes again is harmless.
 
 ## Do it again
