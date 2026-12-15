@@ -154,6 +154,15 @@ That signed file is the one in the [1.1.0 release](https://github.com/sirius-lab
 - With the app stopped, the JitoSOL address was shared in; the report opened directly, and the buy sent anyway was refused on-chain with `MintAuthorityActive (6000)`; the wallet's dSOL did not change. [`KUCXrhmw…Fh5X2mrx`](https://explorer.solana.com/tx/KUCXrhmwrchGMjZFwSbfmos7eGh3W3cGikUGNzy7u6NRW6D3ZL3gy776Lkt6wGnHkszJJRkT2eXbHNpFh5X2mrx?cluster=devnet)
 - `guarded://tools` lands on the start screen; Settings shows "Guarded v1.2.0"; no error in the system log.
 
+On 15 December 2026 (UTC) the full flow was run once more with the published 1.2.0 file on the same clean emulator, against the public backend only. Fake Wallet's data and the app's data were cleared first, so the wallet was a new account (`89BLzsZ2xbJF3ags17TWRqDGeDd16LUAc131Sk4rgd2b`) and the app had no history:
+
+- **Connect:** Fake Wallet showed the app's identity as "Verification successful".
+- **Test funds:** a first faucet claim under the limits raised on 14 December (20 first claims a day, 6 per network address) brought 0.015 devnet SOL and 10 dSOL. [`4Pd4Zbut…tGxbgn4g`](https://explorer.solana.com/tx/4Pd4ZbutSuSvLJyn5S5KgugPCMRh332p9C2bZDXPRkyWygY15QHAjRp4jnSdAYrBoJ1Nb2htX3uXgM47tGxbgn4g?cluster=devnet)
+- **A guarded buy that passes:** TROLL, 0.1 dSOL for 291.81 mirror TROLL; the rules account was created in the same transaction. [`62pVuuKq…3NKDuUuR`](https://explorer.solana.com/tx/62pVuuKq8zjTkcWekNYjDUVDJrEVHWSmomhgDo1m1t3ygGR5nLkWRT7YRktgDx8ee2JPW7nsu13vvPZ3NKDuUuR?cluster=devnet)
+- **A buy the chain rejects:** with the app stopped, the JitoSOL address was shared in; the report opened directly, and the buy sent anyway was refused with `MintAuthorityActive (6000)`. [`5TYSd5yZ…zYbZTcaG`](https://explorer.solana.com/tx/5TYSd5yZPh3ASscscA4JxW7dt8eDC7oo3cHvqPKbDaBzZby8Z8XwbqiLxB2MZgsbAHJ3kvz39dCMdDpVzYbZTcaG?cluster=devnet)
+- **Rug alarm and guarded exit:** the operator pulled 60% of the demo pool's liquidity ([`42xhZzyn…nYVVVtkz`](https://explorer.solana.com/tx/42xhZzynUeHwJyVyoL4o9AL4NEDwtZJ5X2u2s9miAPd4F2z14q3kGXxXiVnYRhiHfzvseLBJ6zvNmxzMnYVVVtkz?cluster=devnet)); the alarm was in the app and in Android's notifications about 14 seconds later. The guarded exit started from the alarm sold the 291.81 TROLL for 0.0996 dSOL. [`4Yb83D4k…5fTJtokG`](https://explorer.solana.com/tx/4Yb83D4kfaeevmDP594LMghpTBEmwMWLeC1FKwoERBcSYi7CPvUJ4aJqRxsXoodaMAhL7cxQWmRyAX9M5fTJtokG?cluster=devnet) The pool was restored afterwards: [`4jKbfEN8…X8yiVMxM`](https://explorer.solana.com/tx/4jKbfEN8mWVAUB4xuvVRo6Eu3G6hymbs8UAgmjWyvrbw5ufZ7eYGDDiMN7rMqu55gYiBrZjxmUsuttcKX8yiVMxM?cluster=devnet).
+- Settings shows "Guarded v1.2.0"; no error in the system log.
+
 The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0) (SHA-256 `7d286d79ed3ff0c2f3ffefee5cbd939ea9f879d9c7fb676872df41c06c8a68f3`).
 
 ## What was not covered
@@ -161,7 +170,7 @@ The signed file is the one in the [1.2.0 release](https://github.com/sirius-labs
 - A real QR code was not scanned (the emulator's camera shows a test scene). The scanner screen, its permission explanation and the system dialog were checked.
 - Sections 1 to 6 and 8 used the debug build through the Expo development client (its floating developer button is switched off for the pictures). Sections 7, 9 and 10 used release APKs.
 - Section 9 ran the redesigned interface as a release build, on an arm64 emulator.
-- Section 10 did not repeat the rug alarm and the guarded exit. Fake Wallet reused the authorisation it already had, so its check of the new app identity (`https://guarded-seeker.vercel.app`) was not seen in that run.
+- The first 1.2.0 run in section 10 did not repeat the rug alarm and the guarded exit, and Fake Wallet reused the authorisation it already had there. The second 1.2.0 run, on 15 December, covered both, with a new wallet account.
 - The identity check was looked at on 14 December 2026, with 1.2.0 on the clean emulator: disconnect in the Wallet tab, then connect again. Fake Wallet showed the icon, the name and the https address, but "Verification failed". Its verifier (`solana-mobile/digital-asset-links-android`) accepts `assetlinks.json` only when the type is exactly `application/json`, and Vercel serves static `.json` files as `application/json; charset=utf-8`. The site now sends the file from a small function with the exact type (`site/api/assetlinks.js`, routed by `site/vercel.json`); after that change Fake Wallet showed "Verification successful" and the connect went through. Nothing in the app changed.
 - The short vibration that goes with a verdict cannot be felt on an emulator.
 - The `x86_64` half of the release APK was built but not run: the test computer runs arm64 emulators only.
