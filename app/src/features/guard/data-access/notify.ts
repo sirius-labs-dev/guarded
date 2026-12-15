@@ -108,7 +108,7 @@ export function setPushDelivery(on: boolean) {
  */
 export async function showAlarm(alert: AlarmAlert) {
   await ensureChannel()
-  if (!(await notificationsAllowed()) || (pushDelivery && !appIsActive())) {
+  if (!(await notificationsAllowed()) || (pushDelivery && !appIsActive()) || (await alreadyShown(alert.title))) {
     return
   }
   await Notifications.scheduleNotificationAsync({
@@ -123,6 +123,26 @@ export async function showAlarm(alert: AlarmAlert) {
 }
 
 const handled = new Set<string>()
+const tappedTitles = new Set<string>()
+
+/**
+ * True when this alarm already reached the user as a push: it is still in the shade, or the
+ * user tapped it (which removed it there and may have opened the app). The app then does
+ * not raise a second copy of it.
+ */
+async function alreadyShown(title: string): Promise<boolean> {
+  if (tappedTitles.has(title)) {
+    return true
+  }
+  const [presented, last] = await Promise.all([
+    Notifications.getPresentedNotificationsAsync().catch(() => []),
+    Notifications.getLastNotificationResponseAsync().catch(() => null),
+  ])
+  return (
+    presented.some((notification) => notification.request.content.title === title) ||
+    last?.notification.request.content.title === title
+  )
+}
 
 /**
  * Calls back with the token of an alarm the user tapped, including the one that opened the
@@ -131,6 +151,10 @@ const handled = new Set<string>()
 export function onAlarmTapped(handler: (alarm: { cluster: string; mint: string }) => void, includeLaunch: boolean) {
   const handle = (response: Notifications.NotificationResponse) => {
     const id = response.notification.request.identifier
+    const title = response.notification.request.content.title
+    if (title) {
+      tappedTitles.add(title)
+    }
     const data = response.notification.request.content.data as { cluster?: unknown; mint?: unknown } | undefined
     if (handled.has(id) || typeof data?.mint !== 'string' || typeof data.cluster !== 'string') {
       return
