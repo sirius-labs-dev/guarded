@@ -165,10 +165,10 @@ footer a{color:var(--muted)}
     <h1>A buy that obeys your rules, or does not happen.</h1>
     <p>Guarded is an Android app for buying long-tail Solana tokens from your phone. It reads the token on CoinGecko before you buy, and a small Solana program checks your rules inside the trade itself. This JitoSOL buy was sent anyway. The chain refused it.</p>
     <div class="actions">
-      <a class="btn" href="https://github.com/sirius-labs-dev/guarded/releases/download/v1.2.0/guarded-1.2.0.apk">Download the APK <span>93 MB</span></a>
+      <a class="btn" href="https://github.com/sirius-labs-dev/guarded/releases/download/v1.3.0/guarded-1.3.0.apk">Download the APK <span>93 MB</span></a>
       <a class="textlink" href="#video">Watch the demo, 2:45</a>
     </div>
-    <p class="fine">Version 1.2.0 for Android 7 and newer. Runs on devnet with test funds from the app.</p>
+    <p class="fine">Version 1.3.0 for Android 7 and newer. Runs on devnet with test funds from the app.</p>
   </div>
 
   <div class="stage">
@@ -215,7 +215,7 @@ footer a{color:var(--muted)}
   </div>
   <div class="prose">
     <p>Install the APK on an Android phone or emulator. On an emulator:</p>
-    <div class="cmd"><code>adb install guarded-1.2.0.apk</code><button class="copy" type="button">Copy</button></div>
+    <div class="cmd"><code>adb install guarded-1.3.0.apk</code><button class="copy" type="button">Copy</button></div>
     <p>Add a wallet that speaks Mobile Wallet Adapter, set to devnet. Fake Wallet works on an emulator:</p>
     <div class="cmd"><code>npx solana-mobile@latest device install fakewallet</code><button class="copy" type="button">Copy</button></div>
     <p>Open Guarded and tap TROLL. Buy it, tap Get test funds and sign once in the wallet: the buy goes through. Then tap JitoSOL and send it anyway. The program reads the mint on-chain and refuses, and the app gives you the transaction.</p>
@@ -264,8 +264,8 @@ footer a{color:var(--muted)}
     <li><a href="https://github.com/sirius-labs-dev/guarded#how-it-works">How it works</a><span>The four instructions and what each one checks</span></li>
     <li><a href="https://github.com/sirius-labs-dev/guarded#how-the-coingecko-api-is-used">How the CoinGecko API is used</a><span>Four endpoints and the price stream</span></li>
     <li><a href="https://github.com/sirius-labs-dev/guarded#how-solana-mobile-is-used">How Solana Mobile is used</a><span>Wallet Adapter, share target, Seeker Genesis Token</span></li>
-    <li><a href="https://github.com/sirius-labs-dev/guarded#honest-limits">What it cannot do yet</a><span>Devnet only, single-pool routes, alarms while the app runs</span></li>
-    <li><a href="https://github.com/sirius-labs-dev/guarded/releases/tag/v1.2.0">Release 1.2.0</a><span>The APK and its checksum</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded#honest-limits">What it cannot do yet</a><span>Devnet only, single-pool routes, push alarms need Google Play services</span></li>
+    <li><a href="https://github.com/sirius-labs-dev/guarded/releases/tag/v1.3.0">Release 1.3.0</a><span>The APK and its checksum</span></li>
     <li><a href="https://github.com/sirius-labs-dev/guarded/blob/main/docs/e2e-devnet.md">The end-to-end runs</a><span>Every transaction from the tests</span></li>
     <li><a href="https://explorer.solana.com/address/A4LaXFyrQQ8pLhQN4WtfqD3A93izk8wxar34fC2x2TCQ?cluster=devnet">The guard program on devnet</a><span class="mono">A4LaXFyr…x2TCQ</span></li>
     <li><a href="https://github.com/sirius-labs-dev/guarded">Source code</a><span>MIT licence</span></li>
