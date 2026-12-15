@@ -12,10 +12,15 @@ export function GuardFeatureAlarmWatcher() {
 
   useEffect(
     () =>
-      onAlarmTapped(({ cluster, mint }) => {
-        const scenario = cluster === 'devnet' ? registry?.scenarios.find((item) => item.mirrorMint === mint) : undefined
-        router.push(scenario ? sellHref(scenario.realMint) : ALARMS_HREF)
-      }),
+      onAlarmTapped(
+        ({ cluster, mint }) => {
+          const scenario =
+            cluster === 'devnet' ? registry?.scenarios.find((item) => item.mirrorMint === mint) : undefined
+          router.push(scenario ? sellHref(scenario.realMint) : ALARMS_HREF)
+        },
+        // An alarm that opened a closed app is routed once the prepared tokens are known.
+        !!registry,
+      ),
     [registry, router],
   )
 

@@ -1,5 +1,8 @@
 // Sends push notifications through Expo's push service.
 
+/** The app's Android notification channel for alarms (app/src/features/guard/data-access/notify.ts). */
+export const ALARM_CHANNEL = 'rug-alarms';
+
 export type PushMessage = { to: string; title: string; body: string; data?: Record<string, unknown> };
 
 export const isExpoPushToken = (value: unknown): value is string =>
@@ -9,7 +12,7 @@ export async function sendExpoPush(messages: PushMessage[], fetchImpl: typeof fe
   let sent = 0;
   let failed = 0;
   for (let i = 0; i < messages.length; i += 100) {
-    const batch = messages.slice(i, i + 100).map((m) => ({ ...m, sound: 'default', priority: 'high', channelId: 'rug-alarm' }));
+    const batch = messages.slice(i, i + 100).map((m) => ({ ...m, sound: 'default', priority: 'high', channelId: ALARM_CHANNEL }));
     try {
       const response = await fetchImpl('https://exp.host/--/api/v2/push/send', {
         method: 'POST',

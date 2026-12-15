@@ -1,6 +1,6 @@
 // The rug alarm on the device: which tokens are watched, the alarms that came in, and the
-// two backend calls. An installation is known to the backend by a random id only; no
-// wallet address is sent.
+// two backend calls. An installation is known to the backend by a random id and, when the
+// device can receive pushes, its Expo push token; no wallet address is sent.
 
 import { useStore } from '@nanostores/react'
 import { computed } from 'nanostores'
@@ -96,9 +96,10 @@ export interface AlarmRules {
   windowSec: number
 }
 
-export const registerWatches = (watches: WatchRequest[]) =>
+/** `pushToken`, when the device has one, lets the backend send alarms while the app is closed. */
+export const registerWatches = (watches: WatchRequest[], pushToken?: string | null) =>
   backendFetch<{ ok: boolean; watching: number; rules?: AlarmRules }>('/api/watch', {
-    body: JSON.stringify({ id: installId(), watches }),
+    body: JSON.stringify({ id: installId(), watches, ...(pushToken ? { pushToken } : {}) }),
     headers: { 'content-type': 'application/json' },
     method: 'POST',
   })

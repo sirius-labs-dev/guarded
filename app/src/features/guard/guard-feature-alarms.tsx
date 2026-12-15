@@ -24,7 +24,7 @@ import { ALARM_SLOTS, alarmSlotsLine } from '@/features/wallet/util/seeker'
 export function GuardFeatureAlarms() {
   const router = useRouter()
   const alerts = useAlerts()
-  const { checkedAt, holdings, problem, registry, rules, watched, watches } = useAlarmSync()
+  const { checkedAt, holdings, problem, pushOn, registry, rules, watched, watches } = useAlarmSync()
   const seeker = useSeeker()
   const [allowed, setAllowed] = useState<boolean | null>(null)
 
@@ -204,9 +204,9 @@ export function GuardFeatureAlarms() {
                 ? `Watching ${watches.length} ${watches.length === 1 ? 'pool' : 'pools'}. Last checked ${new Date(checkedAt).toLocaleTimeString()}.`
                 : `Watching ${watches.length} ${watches.length === 1 ? 'pool' : 'pools'}.`
               : 'Not watching anything yet.'}
-          {
-            ' Alarms arrive while Guarded is running. Only a random id is sent to the alarm service, never your wallet address.'
-          }
+          {pushOn
+            ? ' Alarms arrive as push notifications, also when Guarded is closed. The alarm service gets a random id and this device’s push token, never your wallet address.'
+            : ' Alarms arrive while Guarded is running. Only a random id is sent to the alarm service, never your wallet address.'}
         </ShellUiText>
         <GuardUiAttribution />
       </ShellUiSection>
